@@ -1,7 +1,7 @@
 # STRIVE — Master Architecture & Product Specification
 
 > **App Display Name:** STRIVE (`Train every muscle. Master every metric.`)
-> **Repository / Dart Package:** `/home/anish/main/projects/myoforge` (`package:myoforge`, preserved for import & history continuity)
+> **Repository / Dart Package:** `/home/anish/main/projects/strive` (internal `package:myoforge`, preserved for import & history continuity)
 > **Platforms:** Android (`minSdk = 23`), iOS (`15.0+` via SwiftPM, compatible with `14.0+`)
 > **Stack:** Flutter 3.47.7 (Dart 3.13.5) · Riverpod · GoRouter · Drift/SQLite (swappable) · `webview_flutter` (offline Three.js WebGL heatmap) · `fl_chart`
 > **Persistence Strategy:** 100% Offline-first with strict modular repository boundaries

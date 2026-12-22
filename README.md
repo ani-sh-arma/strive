@@ -4,7 +4,7 @@
 
 **STRIVE** is an offline-first anatomical strength tracker, interactive 3D muscle heatmap, and modular personal Fitness OS built with Flutter, Riverpod, GoRouter, Drift/SQLite, and an offline Three.js WebGL viewer.
 
-> Note: The repository directory (`/home/anish/main/projects/myoforge`), Dart package name (`myoforge`), and local storage filenames (`myoforge.sqlite`, `myoforge.user_preferences.v1`) are preserved intentionally so existing imports, git history, and on-device data remain unbroken. All user-facing brand labels are defined centrally in [lib/app/app_brand.dart](lib/app/app_brand.dart).
+> Note: The project lives at `/home/anish/main/projects/strive`. The internal Dart package name (`myoforge`) and local storage filenames (`myoforge.sqlite`, `myoforge.user_preferences.v1`) are preserved so existing imports, git history, and on-device data remain unbroken. All user-facing brand labels are defined centrally in [lib/app/app_brand.dart](lib/app/app_brand.dart).
 
 ## Documentation
 - **Master Architecture & Product Spec:** [docs.md](docs.md)
