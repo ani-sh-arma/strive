@@ -1,3 +1,5 @@
+import 'mastery_entities.dart';
+
 /// Unit selection for weights / barbell loads / bodyweight.
 enum WeightUnit {
   kg('kg'),
@@ -84,6 +86,7 @@ class UserPreferences {
     this.defaultTimeWindow = HeatmapTimeWindow.thisWeek,
     this.defaultDisplayMode = HeatmapDisplayMode.volume,
     this.prefer2dHeatmap = false,
+    this.physiquePreset = PhysiquePreset.male,
   });
 
   final WeightUnit weightUnit;
@@ -97,6 +100,7 @@ class UserPreferences {
   final HeatmapTimeWindow defaultTimeWindow;
   final HeatmapDisplayMode defaultDisplayMode;
   final bool prefer2dHeatmap;
+  final PhysiquePreset physiquePreset;
 
   static const UserPreferences defaults = UserPreferences();
 
@@ -112,6 +116,7 @@ class UserPreferences {
     HeatmapTimeWindow? defaultTimeWindow,
     HeatmapDisplayMode? defaultDisplayMode,
     bool? prefer2dHeatmap,
+    PhysiquePreset? physiquePreset,
   }) {
     return UserPreferences(
       weightUnit: weightUnit ?? this.weightUnit,
@@ -126,6 +131,7 @@ class UserPreferences {
       defaultTimeWindow: defaultTimeWindow ?? this.defaultTimeWindow,
       defaultDisplayMode: defaultDisplayMode ?? this.defaultDisplayMode,
       prefer2dHeatmap: prefer2dHeatmap ?? this.prefer2dHeatmap,
+      physiquePreset: physiquePreset ?? this.physiquePreset,
     );
   }
 
@@ -141,6 +147,7 @@ class UserPreferences {
         'defaultTimeWindow': defaultTimeWindow.name,
         'defaultDisplayMode': defaultDisplayMode.name,
         'prefer2dHeatmap': prefer2dHeatmap,
+        'physiquePreset': physiquePreset.name,
       };
 
   factory UserPreferences.fromJson(Map<String, dynamic> json) {
@@ -189,6 +196,11 @@ class UserPreferences {
         HeatmapDisplayMode.volume,
       ),
       prefer2dHeatmap: json['prefer2dHeatmap'] as bool? ?? false,
+      physiquePreset: _parseEnum(
+        PhysiquePreset.values,
+        json['physiquePreset'],
+        PhysiquePreset.male,
+      ),
     );
   }
 
@@ -219,7 +231,8 @@ class UserPreferences {
           defaultRestSeconds == other.defaultRestSeconds &&
           defaultTimeWindow == other.defaultTimeWindow &&
           defaultDisplayMode == other.defaultDisplayMode &&
-          prefer2dHeatmap == other.prefer2dHeatmap;
+          prefer2dHeatmap == other.prefer2dHeatmap &&
+          physiquePreset == other.physiquePreset;
 
   @override
   int get hashCode => Object.hash(
@@ -234,5 +247,6 @@ class UserPreferences {
         defaultTimeWindow,
         defaultDisplayMode,
         prefer2dHeatmap,
+        physiquePreset,
       );
 }
