@@ -6,11 +6,12 @@ import 'package:uuid/uuid.dart';
 import '../../app/providers/app_providers.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
-import '../../core/domain/anatomy_ids.dart';
-import '../../core/domain/entities/anatomy_entities.dart';
+import '../../core/domain/engines/routine_simulator_engine.dart';
+import '../../core/domain/entities/preferences_entities.dart';
 import '../../core/domain/entities/workout_entities.dart';
 import '../../core/widgets/athletic_widgets.dart';
 import 'exercise_picker_sheet.dart';
+import 'widgets/routine_balance_simulator_card.dart';
 
 const _uuid = Uuid();
 
@@ -25,9 +26,12 @@ class RoutineBuilderScreen extends ConsumerStatefulWidget {
 }
 
 class _RoutineBuilderScreenState extends ConsumerState<RoutineBuilderScreen> {
+  static const _simulator = RoutineSimulatorEngine();
+
   final _nameController = TextEditingController();
   final _descController = TextEditingController();
   List<RoutineExercise> _items = [];
+  bool _includeSiblings = false;
   bool _loaded = false;
   bool _saving = false;
 
@@ -58,22 +62,35 @@ class _RoutineBuilderScreenState extends ConsumerState<RoutineBuilderScreen> {
   Widget build(BuildContext context) {
     final routines = ref.watch(routinesProvider).valueOrNull ?? const [];
     final exercises = ref.watch(exercisesProvider).valueOrNull ?? const [];
+    final subMuscles = ref.watch(subMusclesProvider).valueOrNull ?? const [];
+    final prefs = ref.watch(userPreferencesProvider).valueOrNull ??
+        UserPreferences.defaults;
     _initIfNeeded(routines);
     final exerciseMap = {for (final e in exercises) e.id: e};
 
-    // Live 11-muscle coverage calculation
-    final coveredGroups = <String>{};
-    final primaryGroups = <String>{};
-    for (final item in _items) {
-      final ex = exerciseMap[item.exerciseId];
-      if (ex == null) continue;
-      for (final mw in ex.muscleWeights) {
-        final g = AnatomyIds.subMuscleToGroup[mw.subMuscleId];
-        if (g == null) continue;
-        coveredGroups.add(g);
-        if (mw.role == MuscleRole.primary) primaryGroups.add(g);
-      }
-    }
+    final siblingRoutines = routines
+        .where((r) => widget.routineId == null || r.id != widget.routineId)
+        .toList(growable: false);
+    final activeSiblings =
+        _includeSiblings ? siblingRoutines : const <WorkoutRoutine>[];
+
+    final simulation = _simulator.simulate(
+      candidateExercises: _items,
+      siblingRoutines: activeSiblings,
+      exercises: exercises,
+      subMuscles: subMuscles,
+      countingMode: prefs.volumeCountingMode,
+      defaultWeeklySetTarget: prefs.defaultWeeklySetTarget,
+    );
+
+    final suggestedFixes = _simulator.suggestGapFixes(
+      candidateExercises: _items,
+      siblingRoutines: activeSiblings,
+      exercises: exercises,
+      subMuscles: subMuscles,
+      countingMode: prefs.volumeCountingMode,
+      defaultWeeklySetTarget: prefs.defaultWeeklySetTarget,
+    );
 
     return Scaffold(
       backgroundColor: AppColors.oledBackground,
@@ -109,72 +126,30 @@ class _RoutineBuilderScreenState extends ConsumerState<RoutineBuilderScreen> {
             ),
           ),
           const SizedBox(height: 18),
-          ObsidianCard(
-            padding: const EdgeInsets.all(14),
-            borderRadius: 16,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Live 11-muscle coverage',
-                        style: AppTypography.titleSmall,
-                      ),
-                    ),
-                    Text(
-                      '${coveredGroups.length}/11 groups',
-                      style: AppTypography.metricSmall(
-                        color: coveredGroups.length == 11
-                            ? AppColors.accentEmerald
-                            : AppColors.accentCyan,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: AnatomyIds.allGroups.map((groupId) {
-                    final isPrimary = primaryGroups.contains(groupId);
-                    final isSecondary =
-                        !isPrimary && coveredGroups.contains(groupId);
-                    final Color color = isPrimary
-                        ? AppColors.accentEmerald
-                        : isSecondary
-                            ? AppColors.accentAmber
-                            : AppColors.textMuted;
-                    return Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isPrimary || isSecondary
-                            ? color.withValues(alpha: 0.14)
-                            : AppColors.surfaceElevated,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: isPrimary || isSecondary
-                              ? color.withValues(alpha: 0.45)
-                              : AppColors.borderSubtle,
-                        ),
-                      ),
-                      child: Text(
-                        AnatomyIds.groupDisplayNames[groupId] ?? groupId,
-                        style: AppTypography.labelSmall.copyWith(
-                          color: color,
-                          fontSize: 10.5,
-                          letterSpacing: 0,
+          RoutineBalanceSimulatorCard(
+            result: simulation,
+            siblingRoutineCount: siblingRoutines.length,
+            includeSiblings: _includeSiblings,
+            onIncludeSiblingsChanged: (value) {
+              setState(() => _includeSiblings = value);
+            },
+            hasSuggestedFixes: suggestedFixes.isNotEmpty,
+            suggestedFixCount: suggestedFixes.length,
+            onAutoFixGaps: suggestedFixes.isEmpty
+                ? null
+                : () {
+                    setState(() {
+                      _items = [..._items, ...suggestedFixes];
+                      _reindex();
+                    });
+                    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Added ${suggestedFixes.length} ${suggestedFixes.length == 1 ? 'exercise' : 'exercises'} to close zero-set gaps.',
                         ),
                       ),
                     );
-                  }).toList(),
-                ),
-              ],
-            ),
+                  },
           ),
           const SizedBox(height: 20),
           SectionHeader(

@@ -7,7 +7,9 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
 import '../../core/domain/anatomy_ids.dart';
 import '../../core/domain/entities/workout_entities.dart';
+import '../../core/domain/program_templates_catalog.dart';
 import '../../core/widgets/athletic_widgets.dart';
+import 'program_library_sheet.dart';
 
 class TrainScreen extends ConsumerWidget {
   const TrainScreen({super.key});
@@ -98,6 +100,51 @@ class TrainScreen extends ConsumerWidget {
                         const SizedBox(height: 2),
                         Text(
                           '${exercises.length} exercises mapped across 28 sub-muscles',
+                          style: AppTypography.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textMuted,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            ObsidianCard(
+              key: const Key('browse_programs_card'),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              borderRadius: 14,
+              onTap: () => showProgramLibrarySheet(context),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: AppColors.accentEmerald.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: const Icon(
+                      Icons.auto_awesome_mosaic_rounded,
+                      color: AppColors.accentEmerald,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Browse programs',
+                          style: AppTypography.titleSmall,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${ProgramTemplatesCatalog.templates.length} proven splits — Upper/Lower, PPL, Full Body & Torso/Limbs',
                           style: AppTypography.bodySmall,
                         ),
                       ],
