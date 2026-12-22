@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/providers/app_providers.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
 import '../../core/domain/anatomy_ids.dart';
 import '../../core/domain/entities/anatomy_entities.dart';
 import '../../core/domain/entities/analytics_entities.dart';
+import '../../core/domain/entities/mastery_entities.dart';
 import '../../core/domain/entities/preferences_entities.dart';
 import '../../core/widgets/athletic_widgets.dart';
 import 'body_heatmap_2d_widget.dart';
 import 'body_heatmap_3d_widget.dart';
 import 'body_map_colors.dart';
+import 'body_map_providers.dart';
 import 'muscle_inspector_sheet.dart';
 
 /// Pure UI interactive 3D/2D anatomical body heatmap screen.
@@ -31,6 +35,13 @@ class BodyMapView extends StatefulWidget {
     required this.onTimeWindowChanged,
     required this.onDisplayModeChanged,
     required this.onQuickLogExercise,
+    this.subMuscleMastery,
+    this.physiquePreset,
+    this.onPhysiquePresetChanged,
+    this.isolatedGroupId,
+    this.onIsolatedGroupChanged,
+    this.showBlindSpotMarkers,
+    this.onShowBlindSpotMarkersChanged,
   });
 
   final List<MuscleGroup> muscleGroups;
@@ -46,6 +57,22 @@ class BodyMapView extends StatefulWidget {
   final ValueChanged<HeatmapDisplayMode> onDisplayModeChanged;
   final ValueChanged<Exercise> onQuickLogExercise;
 
+  /// Optional external mastery map (auto-wired via [subMuscleMasteryProvider]
+  /// when mounted inside a [ProviderScope]).
+  final Map<String, MuscleMasteryStats>? subMuscleMastery;
+
+  /// Optional external silhouette preset override.
+  final PhysiquePreset? physiquePreset;
+  final ValueChanged<PhysiquePreset>? onPhysiquePresetChanged;
+
+  /// Optional external isolated muscle group override.
+  final String? isolatedGroupId;
+  final ValueChanged<String?>? onIsolatedGroupChanged;
+
+  /// Optional external blind-spot beacon visibility override.
+  final bool? showBlindSpotMarkers;
+  final ValueChanged<bool>? onShowBlindSpotMarkersChanged;
+
   @override
   State<BodyMapView> createState() => _BodyMapViewState();
 }
@@ -53,6 +80,9 @@ class BodyMapView extends StatefulWidget {
 class _BodyMapViewState extends State<BodyMapView> {
   late bool _use2DView;
   bool _highlightGaps = true;
+  late PhysiquePreset _localPhysiquePreset;
+  String? _localIsolatedGroupId;
+  bool _localShowBlindSpotMarkers = true;
   String? _selectedSubMuscleId;
   BodyCameraPreset _activeCameraPreset = BodyCameraPreset.front;
   int _cameraPresetVersion = 0;
@@ -61,6 +91,10 @@ class _BodyMapViewState extends State<BodyMapView> {
   void initState() {
     super.initState();
     _use2DView = widget.preferences.prefer2dHeatmap;
+    _localPhysiquePreset =
+        widget.physiquePreset ?? widget.preferences.physiquePreset;
+    _localIsolatedGroupId = widget.isolatedGroupId;
+    _localShowBlindSpotMarkers = widget.showBlindSpotMarkers ?? true;
   }
 
   @override
@@ -69,6 +103,22 @@ class _BodyMapViewState extends State<BodyMapView> {
     if (oldWidget.preferences.prefer2dHeatmap !=
         widget.preferences.prefer2dHeatmap) {
       _use2DView = widget.preferences.prefer2dHeatmap;
+    }
+    if (oldWidget.preferences.physiquePreset !=
+            widget.preferences.physiquePreset &&
+        widget.physiquePreset == null) {
+      _localPhysiquePreset = widget.preferences.physiquePreset;
+    }
+    if (oldWidget.physiquePreset != widget.physiquePreset &&
+        widget.physiquePreset != null) {
+      _localPhysiquePreset = widget.physiquePreset!;
+    }
+    if (oldWidget.isolatedGroupId != widget.isolatedGroupId) {
+      _localIsolatedGroupId = widget.isolatedGroupId;
+    }
+    if (oldWidget.showBlindSpotMarkers != widget.showBlindSpotMarkers &&
+        widget.showBlindSpotMarkers != null) {
+      _localShowBlindSpotMarkers = widget.showBlindSpotMarkers!;
     }
   }
 
@@ -130,23 +180,33 @@ class _BodyMapViewState extends State<BodyMapView> {
     return AnatomyIds.groupDisplayNames[groupId] ?? groupId;
   }
 
-  void _selectAndInspect(String? subMuscleId, {bool openSheet = true}) {
+  void _selectAndInspect(
+    String? subMuscleId, {
+    bool openSheet = true,
+    Map<String, MuscleMasteryStats>? masteryMap,
+  }) {
     setState(() => _selectedSubMuscleId = subMuscleId);
     if (openSheet && subMuscleId != null) {
       final sub = _findSubMuscle(subMuscleId);
       if (sub != null) {
-        _openInspector(sub);
+        _openInspector(sub, masteryMap: masteryMap);
       }
     }
   }
 
-  void _openInspector(SubMuscle subMuscle) {
+  void _openInspector(
+    SubMuscle subMuscle, {
+    Map<String, MuscleMasteryStats>? masteryMap,
+  }) {
+    final effectiveMastery = masteryMap ?? widget.subMuscleMastery;
     MuscleInspectorSheet.show(
       context: context,
       subMuscle: subMuscle,
       stats: widget.subMuscleStats[subMuscle.id],
       muscleGroupName: _groupNameFor(subMuscle.muscleGroupId),
       exercises: widget.exercisesForSubMuscle(subMuscle.id),
+      mastery: effectiveMastery?[subMuscle.id] ??
+          MuscleMasteryStats.baseline(subMuscle.id),
       onQuickLogExercise: widget.onQuickLogExercise,
     );
   }
@@ -158,11 +218,23 @@ class _BodyMapViewState extends State<BodyMapView> {
     });
   }
 
-  void _selectMuscleGroupChip(String groupId) {
+  void _selectMuscleGroupChip(
+    String groupId, {
+    required String? currentIsolatedGroupId,
+    required ValueChanged<String?> onIsolateChanged,
+  }) {
     final childIds = AnatomyIds.groupToSubMuscles[groupId] ?? const [];
     if (childIds.isEmpty) return;
 
-    // Prioritize zero-set or lowest-volume head inside the tapped group.
+    // Toggle spotlight isolation off when tapping the currently isolated group.
+    if (currentIsolatedGroupId == groupId) {
+      onIsolateChanged(null);
+      return;
+    }
+
+    onIsolateChanged(groupId);
+
+    // Prioritize zero-set or lowest-volume head inside the spotlighted group.
     String picked = childIds.first;
     double lowest = double.infinity;
     for (final id in childIds) {
@@ -174,17 +246,82 @@ class _BodyMapViewState extends State<BodyMapView> {
       }
     }
 
-    // If user taps the same group again, cycle to next sub-muscle head.
-    if (_selectedSubMuscleId != null && childIds.contains(_selectedSubMuscleId)) {
-      final idx = childIds.indexOf(_selectedSubMuscleId!);
-      picked = childIds[(idx + 1) % childIds.length];
-    }
-
     _selectAndInspect(picked, openSheet: false);
   }
 
   @override
   Widget build(BuildContext context) {
+    final hasProviderScope =
+        context.findAncestorWidgetOfExactType<UncontrolledProviderScope>() !=
+            null;
+
+    if (hasProviderScope) {
+      return _BodyMapProviderBridge(
+        preferences: widget.preferences,
+        externalMastery: widget.subMuscleMastery,
+        externalPhysiquePreset: widget.physiquePreset,
+        externalOnPhysiquePresetChanged: widget.onPhysiquePresetChanged,
+        externalIsolatedGroupId: widget.isolatedGroupId,
+        externalOnIsolatedGroupChanged: widget.onIsolatedGroupChanged,
+        externalShowBlindSpotMarkers: widget.showBlindSpotMarkers,
+        externalOnShowBlindSpotMarkersChanged:
+            widget.onShowBlindSpotMarkersChanged,
+        builder: (
+          context, {
+          required masteryMap,
+          required physiquePreset,
+          required onPhysiquePresetChanged,
+          required isolatedGroupId,
+          required onIsolatedGroupChanged,
+          required showBlindSpotMarkers,
+          required onShowBlindSpotMarkersChanged,
+        }) {
+          return _buildBody(
+            context,
+            masteryMap: masteryMap,
+            physiquePreset: physiquePreset,
+            onPhysiquePresetChanged: onPhysiquePresetChanged,
+            isolatedGroupId: isolatedGroupId,
+            onIsolatedGroupChanged: onIsolatedGroupChanged,
+            showBlindSpotMarkers: showBlindSpotMarkers,
+            onShowBlindSpotMarkersChanged: onShowBlindSpotMarkersChanged,
+          );
+        },
+      );
+    }
+
+    return _buildBody(
+      context,
+      masteryMap: widget.subMuscleMastery,
+      physiquePreset: widget.physiquePreset ?? _localPhysiquePreset,
+      onPhysiquePresetChanged: (next) {
+        setState(() => _localPhysiquePreset = next);
+        widget.onPhysiquePresetChanged?.call(next);
+      },
+      isolatedGroupId: widget.isolatedGroupId ?? _localIsolatedGroupId,
+      onIsolatedGroupChanged: (next) {
+        setState(() => _localIsolatedGroupId = next);
+        widget.onIsolatedGroupChanged?.call(next);
+      },
+      showBlindSpotMarkers:
+          widget.showBlindSpotMarkers ?? _localShowBlindSpotMarkers,
+      onShowBlindSpotMarkersChanged: (next) {
+        setState(() => _localShowBlindSpotMarkers = next);
+        widget.onShowBlindSpotMarkersChanged?.call(next);
+      },
+    );
+  }
+
+  Widget _buildBody(
+    BuildContext context, {
+    required Map<String, MuscleMasteryStats>? masteryMap,
+    required PhysiquePreset physiquePreset,
+    required ValueChanged<PhysiquePreset> onPhysiquePresetChanged,
+    required String? isolatedGroupId,
+    required ValueChanged<String?> onIsolatedGroupChanged,
+    required bool showBlindSpotMarkers,
+    required ValueChanged<bool> onShowBlindSpotMarkersChanged,
+  }) {
     final calloutSub = _calloutSubMuscle;
     final calloutStats =
         calloutSub != null ? widget.subMuscleStats[calloutSub.id] : null;
@@ -266,7 +403,31 @@ class _BodyMapViewState extends State<BodyMapView> {
                 displayMode: widget.displayMode,
                 onChanged: widget.onDisplayModeChanged,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
+
+              // Silhouette Preset + Blind-Spot Marker Controls
+              Row(
+                children: [
+                  _CompactSegmentedSwitch<PhysiquePreset>(
+                    value: physiquePreset,
+                    leftValue: PhysiquePreset.male,
+                    leftLabel: 'Male',
+                    rightValue: PhysiquePreset.female,
+                    rightLabel: 'Female',
+                    onChanged: onPhysiquePresetChanged,
+                  ),
+                  const Spacer(),
+                  _ToolbarTogglePill(
+                    icon: Icons.location_searching_rounded,
+                    label: 'Markers',
+                    active: showBlindSpotMarkers,
+                    activeColor: AppColors.accentAmber,
+                    onTap: () =>
+                        onShowBlindSpotMarkersChanged(!showBlindSpotMarkers),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
 
               // -------------------- HERO 3D/2D ANATOMY STAGE --------------------
               Container(
@@ -294,31 +455,61 @@ class _BodyMapViewState extends State<BodyMapView> {
                             displayMode: widget.displayMode,
                             selectedSubMuscleId: _selectedSubMuscleId,
                             highlightGaps: _highlightGaps,
-                            onSelectSubMuscle: (id) =>
-                                _selectAndInspect(id, openSheet: id != null),
+                            physiquePreset: physiquePreset,
+                            isolatedGroupId: isolatedGroupId,
+                            showBlindSpotMarkers: showBlindSpotMarkers,
+                            onSelectSubMuscle: (id) => _selectAndInspect(
+                              id,
+                              openSheet: id != null,
+                              masteryMap: masteryMap,
+                            ),
                           )
                         : BodyHeatmap3DWidget(
                             subMuscleStats: widget.subMuscleStats,
                             displayMode: widget.displayMode,
                             selectedSubMuscleId: _selectedSubMuscleId,
                             highlightGaps: _highlightGaps,
+                            physiquePreset: physiquePreset,
+                            isolatedGroupId: isolatedGroupId,
+                            showBlindSpotMarkers: showBlindSpotMarkers,
                             cameraPreset: _activeCameraPreset,
                             cameraPresetVersion: _cameraPresetVersion,
-                            onSelectSubMuscle: (id) =>
-                                _selectAndInspect(id, openSheet: id != null),
+                            onSelectSubMuscle: (id) => _selectAndInspect(
+                              id,
+                              openSheet: id != null,
+                              masteryMap: masteryMap,
+                            ),
                           ),
 
-                    // Top-left Highlight Gaps toggle
+                    // Top-left Highlight Gaps toggle + active spotlight indicator
                     Positioned(
                       top: 12,
                       left: 12,
-                      child: _FloatingStagePill(
-                        icon: Icons.radar_rounded,
-                        label: 'Highlight Gaps',
-                        active: _highlightGaps,
-                        activeColor: AppColors.accentAmber,
-                        onTap: () =>
-                            setState(() => _highlightGaps = !_highlightGaps),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _FloatingStagePill(
+                            icon: Icons.radar_rounded,
+                            label: 'Highlight Gaps',
+                            active: _highlightGaps,
+                            activeColor: AppColors.accentAmber,
+                            onTap: () => setState(
+                              () => _highlightGaps = !_highlightGaps,
+                            ),
+                          ),
+                          if (isolatedGroupId != null) ...[
+                            const SizedBox(height: 6),
+                            _FloatingStagePill(
+                              icon: Icons.center_focus_strong_rounded,
+                              label:
+                                  '${_groupNameFor(isolatedGroupId)} · Clear',
+                              active: true,
+                              activeColor: AppColors.accentCyan,
+                              onTap: () => onIsolatedGroupChanged(null),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
 
@@ -383,31 +574,46 @@ class _BodyMapViewState extends State<BodyMapView> {
               ),
               const SizedBox(height: 14),
 
-              // -------------------- AVERAGE WEEKLY SETS CALLOUT --------------------
+              // -------------------- AVERAGE WEEKLY SETS --------------------
               if (calloutSub != null)
                 _WeeklySetsCalloutCard(
                   subMuscle: calloutSub,
                   stats: calloutStats,
                   isExplicitlySelected: _selectedSubMuscleId == calloutSub.id,
                   muscleGroupName: _groupNameFor(calloutSub.muscleGroupId),
-                  onInspect: () => _openInspector(calloutSub),
+                  onInspect: () =>
+                      _openInspector(calloutSub, masteryMap: masteryMap),
                 ),
               const SizedBox(height: 14),
 
-              // -------------------- MUSCLE GROUP QUICK CHIPS --------------------
+              // -------------------- MUSCLE GROUP SPOTLIGHT CHIPS --------------------
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
+                    if (isolatedGroupId != null) ...[
+                      _SpotlightResetChip(
+                        onTap: () => onIsolatedGroupChanged(null),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
                     for (final group in widget.muscleGroups) ...[
                       _MuscleGroupChip(
                         group: group,
                         stats: _groupStatsFor(group.id),
                         displayMode: widget.displayMode,
-                        selected: _selectedSubMuscleId != null &&
-                            AnatomyIds.subMuscleToGroup[_selectedSubMuscleId!] ==
-                                group.id,
-                        onTap: () => _selectMuscleGroupChip(group.id),
+                        selected: isolatedGroupId == group.id ||
+                            (isolatedGroupId == null &&
+                                _selectedSubMuscleId != null &&
+                                AnatomyIds.subMuscleToGroup[
+                                        _selectedSubMuscleId!] ==
+                                    group.id),
+                        isSpotlighted: isolatedGroupId == group.id,
+                        onTap: () => _selectMuscleGroupChip(
+                          group.id,
+                          currentIsolatedGroupId: isolatedGroupId,
+                          onIsolateChanged: onIsolatedGroupChanged,
+                        ),
                       ),
                       const SizedBox(width: 8),
                     ],
@@ -435,7 +641,11 @@ class _BodyMapViewState extends State<BodyMapView> {
                                 ? alert.laggingSubMuscleIds.first
                                 : null;
                             if (lagging != null) {
-                              _selectAndInspect(lagging, openSheet: true);
+                              _selectAndInspect(
+                                lagging,
+                                openSheet: true,
+                                masteryMap: masteryMap,
+                              );
                             }
                           },
                         ),
@@ -465,6 +675,184 @@ class _BodyMapViewState extends State<BodyMapView> {
         HeatmapTimeWindow.past90Days => '90 Days',
         HeatmapTimeWindow.allTime => 'All Time',
       };
+}
+
+class _BodyMapProviderBridge extends ConsumerWidget {
+  const _BodyMapProviderBridge({
+    required this.preferences,
+    required this.externalMastery,
+    required this.externalPhysiquePreset,
+    required this.externalOnPhysiquePresetChanged,
+    required this.externalIsolatedGroupId,
+    required this.externalOnIsolatedGroupChanged,
+    required this.externalShowBlindSpotMarkers,
+    required this.externalOnShowBlindSpotMarkersChanged,
+    required this.builder,
+  });
+
+  final UserPreferences preferences;
+  final Map<String, MuscleMasteryStats>? externalMastery;
+  final PhysiquePreset? externalPhysiquePreset;
+  final ValueChanged<PhysiquePreset>? externalOnPhysiquePresetChanged;
+  final String? externalIsolatedGroupId;
+  final ValueChanged<String?>? externalOnIsolatedGroupChanged;
+  final bool? externalShowBlindSpotMarkers;
+  final ValueChanged<bool>? externalOnShowBlindSpotMarkersChanged;
+
+  final Widget Function(
+    BuildContext context, {
+    required Map<String, MuscleMasteryStats>? masteryMap,
+    required PhysiquePreset physiquePreset,
+    required ValueChanged<PhysiquePreset> onPhysiquePresetChanged,
+    required String? isolatedGroupId,
+    required ValueChanged<String?> onIsolatedGroupChanged,
+    required bool showBlindSpotMarkers,
+    required ValueChanged<bool> onShowBlindSpotMarkersChanged,
+  }) builder;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final watchedMastery = ref.watch(subMuscleMasteryProvider);
+    final watchedPreset = ref.watch(physiquePresetProvider);
+    final watchedIsolated = ref.watch(isolatedMuscleGroupProvider);
+    final watchedMarkers = ref.watch(showBlindSpotMarkersProvider);
+
+    final masteryMap = externalMastery ?? watchedMastery;
+    final physiquePreset = externalPhysiquePreset ?? watchedPreset;
+    final isolatedGroupId = externalIsolatedGroupId ?? watchedIsolated;
+    final showBlindSpotMarkers = externalShowBlindSpotMarkers ?? watchedMarkers;
+
+    return builder(
+      context,
+      masteryMap: masteryMap,
+      physiquePreset: physiquePreset,
+      onPhysiquePresetChanged: (next) {
+        if (externalOnPhysiquePresetChanged != null) {
+          externalOnPhysiquePresetChanged!(next);
+          return;
+        }
+        final current = ref.read(userPreferencesProvider).valueOrNull ??
+            preferences;
+        ref
+            .read(preferencesRepositoryProvider)
+            .updatePreferences(current.copyWith(physiquePreset: next));
+      },
+      isolatedGroupId: isolatedGroupId,
+      onIsolatedGroupChanged: (next) {
+        if (externalOnIsolatedGroupChanged != null) {
+          externalOnIsolatedGroupChanged!(next);
+          return;
+        }
+        ref.read(isolatedMuscleGroupProvider.notifier).state = next;
+      },
+      showBlindSpotMarkers: showBlindSpotMarkers,
+      onShowBlindSpotMarkersChanged: (next) {
+        if (externalOnShowBlindSpotMarkersChanged != null) {
+          externalOnShowBlindSpotMarkersChanged!(next);
+          return;
+        }
+        ref.read(showBlindSpotMarkersProvider.notifier).state = next;
+      },
+    );
+  }
+}
+
+class _ToolbarTogglePill extends StatelessWidget {
+  const _ToolbarTogglePill({
+    required this.icon,
+    required this.label,
+    required this.active,
+    this.activeColor = AppColors.accentAmber,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+  final Color activeColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: active
+              ? activeColor.withValues(alpha: 0.14)
+              : AppColors.surfaceElevated,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: active
+                ? activeColor.withValues(alpha: 0.62)
+                : AppColors.borderSubtle,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 14,
+              color: active ? activeColor : AppColors.textSecondary,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: AppTypography.labelMedium.copyWith(
+                color: active ? activeColor : AppColors.textSecondary,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SpotlightResetChip extends StatelessWidget {
+  const _SpotlightResetChip({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceElevated,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: AppColors.accentCyan.withValues(alpha: 0.55),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.close_rounded,
+              size: 14,
+              color: AppColors.accentCyan,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              'All',
+              style: AppTypography.labelMedium.copyWith(
+                color: AppColors.accentCyan,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _CompactSegmentedSwitch<T> extends StatelessWidget {
@@ -994,6 +1382,7 @@ class _MuscleGroupChip extends StatelessWidget {
     required this.stats,
     required this.displayMode,
     required this.selected,
+    this.isSpotlighted = false,
     required this.onTap,
   });
 
@@ -1001,6 +1390,7 @@ class _MuscleGroupChip extends StatelessWidget {
   final MuscleGroupStats? stats;
   final HeatmapDisplayMode displayMode;
   final bool selected;
+  final bool isSpotlighted;
   final VoidCallback onTap;
 
   @override
@@ -1019,27 +1409,39 @@ class _MuscleGroupChip extends StatelessWidget {
           color: selected ? AppColors.surfaceHighest : AppColors.surfaceBase,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected
-                ? color.withValues(alpha: 0.72)
-                : AppColors.borderSubtle,
+            color: isSpotlighted
+                ? AppColors.accentCyan.withValues(alpha: 0.78)
+                : selected
+                    ? color.withValues(alpha: 0.72)
+                    : AppColors.borderSubtle,
           ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: color,
-                shape: BoxShape.circle,
+            if (isSpotlighted) ...[
+              const Icon(
+                Icons.center_focus_strong_rounded,
+                size: 13,
+                color: AppColors.accentCyan,
               ),
-            ),
-            const SizedBox(width: 7),
+              const SizedBox(width: 5),
+            ] else ...[
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 7),
+            ],
             Text(
               group.name,
               style: AppTypography.labelMedium.copyWith(
                 color: selected ? AppColors.textPrimary : AppColors.textSecondary,
+                fontWeight: isSpotlighted ? FontWeight.w700 : null,
               ),
             ),
             if (gaps > 0) ...[

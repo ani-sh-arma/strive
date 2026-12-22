@@ -11,6 +11,7 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
 import '../../core/domain/anatomy_ids.dart';
 import '../../core/domain/entities/analytics_entities.dart';
+import '../../core/domain/entities/mastery_entities.dart';
 import '../../core/domain/entities/preferences_entities.dart';
 import 'body_heatmap_2d_widget.dart';
 import 'body_map_colors.dart';
@@ -41,6 +42,9 @@ class BodyHeatmap3DWidget extends StatefulWidget {
     required this.selectedSubMuscleId,
     required this.highlightGaps,
     required this.onSelectSubMuscle,
+    this.physiquePreset = PhysiquePreset.male,
+    this.isolatedGroupId,
+    this.showBlindSpotMarkers = true,
     this.cameraPreset,
     this.cameraPresetVersion = 0,
     this.onCameraPresetHandled,
@@ -53,6 +57,9 @@ class BodyHeatmap3DWidget extends StatefulWidget {
   final String? selectedSubMuscleId;
   final bool highlightGaps;
   final ValueChanged<String?> onSelectSubMuscle;
+  final PhysiquePreset physiquePreset;
+  final String? isolatedGroupId;
+  final bool showBlindSpotMarkers;
   final BodyCameraPreset? cameraPreset;
 
   /// Increment to re-trigger the same preset (e.g., tapping Front twice).
@@ -116,9 +123,28 @@ class _BodyHeatmap3DWidgetState extends State<BodyHeatmap3DWidget> {
             oldWidget.highlightGaps != widget.highlightGaps;
     final selectionChanged =
         oldWidget.selectedSubMuscleId != widget.selectedSubMuscleId;
+    final presetChanged = oldWidget.physiquePreset != widget.physiquePreset;
+    final isolationChanged = oldWidget.isolatedGroupId != widget.isolatedGroupId;
+    final markersChanged =
+        oldWidget.showBlindSpotMarkers != widget.showBlindSpotMarkers;
 
     if (oldWidget.displayMode != widget.displayMode) {
       _runJs('window.setViewMode?.(${jsonEncode(widget.displayMode.name)});');
+    }
+    if (presetChanged) {
+      _runJs(
+        'window.setPhysiquePreset?.(${jsonEncode(widget.physiquePreset.name)});',
+      );
+    }
+    if (isolationChanged) {
+      _runJs(
+        'window.setIsolatedGroup?.(${jsonEncode(widget.isolatedGroupId)});',
+      );
+    }
+    if (markersChanged) {
+      _runJs(
+        'window.setShowBlindSpotMarkers?.(${widget.showBlindSpotMarkers});',
+      );
     }
 
     if (dataChanged) {
@@ -251,6 +277,9 @@ class _BodyHeatmap3DWidgetState extends State<BodyHeatmap3DWidget> {
       'mode': widget.displayMode.name,
       'highlightGaps': widget.highlightGaps,
       'selectedId': widget.selectedSubMuscleId,
+      'physiquePreset': widget.physiquePreset.name,
+      'isolatedGroupId': widget.isolatedGroupId,
+      'showBlindSpotMarkers': widget.showBlindSpotMarkers,
       'muscles': musclesPayload,
     };
 
@@ -272,6 +301,9 @@ class _BodyHeatmap3DWidgetState extends State<BodyHeatmap3DWidget> {
         displayMode: widget.displayMode,
         selectedSubMuscleId: widget.selectedSubMuscleId,
         highlightGaps: widget.highlightGaps,
+        physiquePreset: widget.physiquePreset,
+        isolatedGroupId: widget.isolatedGroupId,
+        showBlindSpotMarkers: widget.showBlindSpotMarkers,
         onSelectSubMuscle: widget.onSelectSubMuscle,
       );
     }

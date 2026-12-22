@@ -5,6 +5,7 @@ import '../../app/theme/app_typography.dart';
 import '../../core/domain/anatomy_ids.dart';
 import '../../core/domain/entities/anatomy_entities.dart';
 import '../../core/domain/entities/analytics_entities.dart';
+import '../../core/domain/entities/mastery_entities.dart';
 import '../../core/widgets/athletic_widgets.dart';
 import 'body_map_colors.dart';
 
@@ -19,6 +20,7 @@ class MuscleInspectorSheet extends StatelessWidget {
     required this.muscleGroupName,
     required this.exercises,
     required this.onQuickLogExercise,
+    this.mastery,
   });
 
   final SubMuscle subMuscle;
@@ -26,6 +28,7 @@ class MuscleInspectorSheet extends StatelessWidget {
   final String muscleGroupName;
   final List<Exercise> exercises;
   final ValueChanged<Exercise> onQuickLogExercise;
+  final MuscleMasteryStats? mastery;
 
   /// Convenience helper to present this sheet in the standard OLED style.
   static Future<void> show({
@@ -35,6 +38,7 @@ class MuscleInspectorSheet extends StatelessWidget {
     required String muscleGroupName,
     required List<Exercise> exercises,
     required ValueChanged<Exercise> onQuickLogExercise,
+    MuscleMasteryStats? mastery,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -47,6 +51,7 @@ class MuscleInspectorSheet extends StatelessWidget {
         stats: stats,
         muscleGroupName: muscleGroupName,
         exercises: exercises,
+        mastery: mastery,
         onQuickLogExercise: (exercise) {
           Navigator.of(context).pop();
           onQuickLogExercise(exercise);
@@ -160,6 +165,8 @@ class MuscleInspectorSheet extends StatelessWidget {
                               children: [
                                 Text(
                                   'AVERAGE WEEKLY SETS',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: AppTypography.labelSmall.copyWith(
                                     fontSize: 10,
                                     letterSpacing: 0.55,
@@ -181,11 +188,15 @@ class MuscleInspectorSheet extends StatelessWidget {
                                       ),
                                     ),
                                     const SizedBox(width: 5),
-                                    Text(
-                                      '/ $targetSets target',
-                                      style: AppTypography.bodySmall.copyWith(
-                                        fontFeatures:
-                                            AppTypography.tabularFeatures,
+                                    Flexible(
+                                      child: Text(
+                                        '/ $targetSets target',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTypography.bodySmall.copyWith(
+                                          fontFeatures:
+                                              AppTypography.tabularFeatures,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -228,6 +239,8 @@ class MuscleInspectorSheet extends StatelessWidget {
                               children: [
                                 Text(
                                   'RECOVERY FRESHNESS',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: AppTypography.labelSmall.copyWith(
                                     fontSize: 10,
                                     letterSpacing: 0.55,
@@ -240,10 +253,14 @@ class MuscleInspectorSheet extends StatelessWidget {
                                       CrossAxisAlignment.baseline,
                                   textBaseline: TextBaseline.alphabetic,
                                   children: [
-                                    Text(
-                                      '${recovery.round()}%',
-                                      style: AppTypography.metricLarge(
-                                        color: recoveryColor,
+                                    Flexible(
+                                      child: Text(
+                                        '${recovery.round()}%',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTypography.metricLarge(
+                                          color: recoveryColor,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -287,6 +304,12 @@ class MuscleInspectorSheet extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 14),
+
+                    // Per-Muscle Mastery Badge (Lvl 1–50)
+                    if (mastery != null) ...[
+                      _MuscleMasteryCard(mastery: mastery!),
+                      const SizedBox(height: 14),
+                    ],
 
                     // Biomechanics & Form Insight Card
                     ObsidianCard(
@@ -496,6 +519,138 @@ class _ExerciseQuickLogTile extends StatelessWidget {
         EquipmentType.smithMachine => 'Smith',
         EquipmentType.other => 'Other',
       };
+}
+
+class _MuscleMasteryCard extends StatelessWidget {
+  const _MuscleMasteryCard({required this.mastery});
+
+  final MuscleMasteryStats mastery;
+
+  @override
+  Widget build(BuildContext context) {
+    final isHighTier = mastery.level >= 25;
+    final badgeGradient =
+        isHighTier ? AppGradients.rankObsidian : AppGradients.kineticEmerald;
+    final barGradient =
+        isHighTier ? AppGradients.rankObsidian : AppGradients.kineticEmerald;
+    final xpReadout = mastery.isMaxLevel
+        ? 'Max level · ${mastery.totalXp} XP'
+        : '${mastery.currentXp} / ${mastery.xpForNextLevel} XP';
+
+    return ObsidianCard(
+      color: AppColors.surfaceElevated,
+      borderColor: isHighTier
+          ? AppColors.accentViolet.withValues(alpha: 0.42)
+          : AppColors.accentEmerald.withValues(alpha: 0.34),
+      padding: const EdgeInsets.all(14),
+      borderRadius: 16,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  gradient: badgeGradient,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.military_tech_rounded,
+                      size: 14,
+                      color: isHighTier
+                          ? AppColors.textPrimary
+                          : AppColors.textOnAccent,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Lvl ${mastery.level}',
+                      style: AppTypography.labelMedium.copyWith(
+                        color: isHighTier
+                            ? AppColors.textPrimary
+                            : AppColors.textOnAccent,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: AppTypography.tabularFeatures,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Muscle mastery',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.titleSmall.copyWith(
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          xpReadout,
+                          style: AppTypography.labelSmall.copyWith(
+                            color: isHighTier
+                                ? AppColors.accentViolet
+                                : AppColors.accentEmerald,
+                            fontFeatures: AppTypography.tabularFeatures,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${BodyMapColors.formatSets(mastery.lifetimeEffectiveSets)} lifetime effective sets',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodySmall.copyWith(
+                        fontSize: 11.5,
+                        color: AppColors.textSecondary,
+                        fontFeatures: AppTypography.tabularFeatures,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: Stack(
+              children: [
+                Container(
+                  height: 6,
+                  color: AppColors.surfaceHighest,
+                ),
+                FractionallySizedBox(
+                  widthFactor: mastery.progress.clamp(0.0, 1.0),
+                  child: Container(
+                    height: 6,
+                    decoration: BoxDecoration(
+                      gradient: barGradient,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _MiniTag extends StatelessWidget {

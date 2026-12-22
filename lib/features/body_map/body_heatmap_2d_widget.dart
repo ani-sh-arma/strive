@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
 import '../../core/domain/anatomy_ids.dart';
 import '../../core/domain/entities/analytics_entities.dart';
+import '../../core/domain/entities/mastery_entities.dart';
 import '../../core/domain/entities/preferences_entities.dart';
 import 'body_map_colors.dart';
 
@@ -35,6 +38,9 @@ class BodyHeatmap2DWidget extends StatelessWidget {
     required this.selectedSubMuscleId,
     required this.highlightGaps,
     required this.onSelectSubMuscle,
+    this.physiquePreset = PhysiquePreset.male,
+    this.isolatedGroupId,
+    this.showBlindSpotMarkers = true,
   });
 
   final Map<String, SubMuscleStats> subMuscleStats;
@@ -42,6 +48,9 @@ class BodyHeatmap2DWidget extends StatelessWidget {
   final String? selectedSubMuscleId;
   final bool highlightGaps;
   final ValueChanged<String?> onSelectSubMuscle;
+  final PhysiquePreset physiquePreset;
+  final String? isolatedGroupId;
+  final bool showBlindSpotMarkers;
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +66,9 @@ class BodyHeatmap2DWidget extends StatelessWidget {
               displayMode: displayMode,
               selectedSubMuscleId: selectedSubMuscleId,
               highlightGaps: highlightGaps,
+              physiquePreset: physiquePreset,
+              isolatedGroupId: isolatedGroupId,
+              showBlindSpotMarkers: showBlindSpotMarkers,
             ),
           ),
         );
@@ -80,9 +92,19 @@ class BodyHeatmap2DWidget extends StatelessWidget {
     // Reverse order so smaller foreground detail muscles win overlaps.
     for (final spec in _kMuscleRegions.reversed) {
       if (spec.view != view) continue;
-      final rightPath = _buildPath(spec.points, rect, mirror: false);
+      final rightPath = _buildPath(
+        spec.points,
+        rect,
+        mirror: false,
+        physiquePreset: physiquePreset,
+      );
       if (rightPath.contains(position)) return spec.subMuscleId;
-      final leftPath = _buildPath(spec.points, rect, mirror: true);
+      final leftPath = _buildPath(
+        spec.points,
+        rect,
+        mirror: true,
+        physiquePreset: physiquePreset,
+      );
       if (leftPath.contains(position)) return spec.subMuscleId;
     }
     return null;
@@ -123,10 +145,46 @@ class _TwoBodyLayout {
   }
 }
 
-Path _buildPath(List<Offset> normalized, Rect rect, {required bool mirror}) {
+double _gauss(double x, double center, double width) {
+  final d = (x - center) / width;
+  return math.exp(-(d * d));
+}
+
+/// Applies smooth athletic silhouette proportion warps so `female` displays
+/// narrower shoulders, a cinched waist, and wider hips/glutes while keeping
+/// all 28 canonical muscle regions tightly aligned with hit-testing.
+Offset _warpNormalizedPoint(Offset p, PhysiquePreset preset) {
+  if (preset == PhysiquePreset.male) return p;
+  final y = p.dy;
+  final dx = p.dx - 0.5;
+
+  final shoulderEnv = _gauss(y, 0.22, 0.085);
+  final waistEnv = _gauss(y, 0.43, 0.075);
+  final hipEnv = _gauss(y, 0.53, 0.075);
+  final thighEnv = _gauss(y, 0.62, 0.085);
+
+  // Arms sit far outside torso (dx > 0.26); keep gentle clearance past hips.
+  final isOuterLimb = (dx.abs() - 0.23).clamp(0.0, 0.14) / 0.14;
+  var scaleX = 1.0 -
+      shoulderEnv * (0.11 - isOuterLimb * 0.03) -
+      waistEnv * (0.14 - isOuterLimb * 0.10) +
+      hipEnv * (0.13 - isOuterLimb * 0.08) +
+      thighEnv * 0.06;
+  scaleX = scaleX.clamp(0.80, 1.22);
+
+  return Offset(0.5 + dx * scaleX, y);
+}
+
+Path _buildPath(
+  List<Offset> normalized,
+  Rect rect, {
+  required bool mirror,
+  PhysiquePreset physiquePreset = PhysiquePreset.male,
+}) {
   final path = Path();
   if (normalized.isEmpty) return path;
-  Offset mapPoint(Offset p) {
+  Offset mapPoint(Offset raw) {
+    final p = _warpNormalizedPoint(raw, physiquePreset);
     final nx = mirror ? (1.0 - p.dx) : p.dx;
     return Offset(rect.left + nx * rect.width, rect.top + p.dy * rect.height);
   }
@@ -147,12 +205,18 @@ class _AnatomicalBody2DPainter extends CustomPainter {
     required this.displayMode,
     required this.selectedSubMuscleId,
     required this.highlightGaps,
+    required this.physiquePreset,
+    required this.isolatedGroupId,
+    required this.showBlindSpotMarkers,
   });
 
   final Map<String, SubMuscleStats> subMuscleStats;
   final HeatmapDisplayMode displayMode;
   final String? selectedSubMuscleId;
   final bool highlightGaps;
+  final PhysiquePreset physiquePreset;
+  final String? isolatedGroupId;
+  final bool showBlindSpotMarkers;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -205,9 +269,10 @@ class _AnatomicalBody2DPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
 
     // Head + jaw silhouette
+    final headScaleW = physiquePreset == PhysiquePreset.female ? 0.92 : 1.0;
     final headRect = Rect.fromCenter(
       center: Offset(rect.left + rect.width * 0.5, rect.top + rect.height * 0.072),
-      width: rect.width * 0.25,
+      width: rect.width * 0.25 * headScaleW,
       height: rect.height * 0.115,
     );
     canvas.drawOval(headRect, chassisFill);
@@ -218,43 +283,60 @@ class _AnatomicalBody2DPainter extends CustomPainter {
     canvas.drawPath(silhouette, chassisFill);
     canvas.drawPath(silhouette, chassisStroke);
 
+    final hasIsolation = isolatedGroupId != null && isolatedGroupId!.isNotEmpty;
+
     // Sculpted sub-muscle regions
     for (final spec in _kMuscleRegions) {
       if (spec.view != view) continue;
       final stats = subMuscleStats[spec.subMuscleId];
       final isSelected = spec.subMuscleId == selectedSubMuscleId;
       final isZero = (stats?.status ?? VolumeStatus.zero) == VolumeStatus.zero;
+      final groupId = AnatomyIds.subMuscleToGroup[spec.subMuscleId];
+      final isDimmedByIsolation = hasIsolation && groupId != isolatedGroupId;
 
-      final baseColor = BodyMapColors.heatColorFor(
-        stats: stats,
-        mode: displayMode,
-      );
+      final baseColor = isDimmedByIsolation
+          ? const Color(0xFF151B27)
+          : BodyMapColors.heatColorFor(
+              stats: stats,
+              mode: displayMode,
+            );
 
-      final fillAlpha = isSelected
-          ? 0.96
-          : isZero && displayMode == HeatmapDisplayMode.volume
-              ? (highlightGaps ? 0.58 : 0.72)
-              : 0.86;
+      final fillAlpha = isDimmedByIsolation
+          ? 0.24
+          : isSelected
+              ? 0.96
+              : isZero && displayMode == HeatmapDisplayMode.volume
+                  ? (highlightGaps ? 0.58 : 0.72)
+                  : 0.86;
 
       final fillPaint = Paint()
         ..color = baseColor.withValues(alpha: fillAlpha)
         ..style = PaintingStyle.fill;
 
-      final strokeColor = isSelected
-          ? AppColors.textPrimary
-          : (highlightGaps && isZero && displayMode == HeatmapDisplayMode.volume)
-              ? AppColors.accentAmber.withValues(alpha: 0.85)
-              : AppColors.oledBackground.withValues(alpha: 0.85);
+      final strokeColor = isDimmedByIsolation
+          ? AppColors.borderSubtle.withValues(alpha: 0.22)
+          : isSelected
+              ? AppColors.textPrimary
+              : (highlightGaps && isZero && displayMode == HeatmapDisplayMode.volume)
+                  ? AppColors.accentAmber.withValues(alpha: 0.85)
+                  : AppColors.oledBackground.withValues(alpha: 0.85);
 
       final strokePaint = Paint()
         ..color = strokeColor
         ..style = PaintingStyle.stroke
-        ..strokeWidth = isSelected ? 1.85 : (highlightGaps && isZero ? 1.25 : 0.95)
+        ..strokeWidth = isDimmedByIsolation
+            ? 0.7
+            : (isSelected ? 1.85 : (highlightGaps && isZero ? 1.25 : 0.95))
         ..strokeJoin = StrokeJoin.round;
 
       for (final mirror in const [false, true]) {
-        final path = _buildPath(spec.points, rect, mirror: mirror);
-        if (isSelected) {
+        final path = _buildPath(
+          spec.points,
+          rect,
+          mirror: mirror,
+          physiquePreset: physiquePreset,
+        );
+        if (isSelected && !isDimmedByIsolation) {
           canvas.drawPath(
             path,
             Paint()
@@ -263,16 +345,58 @@ class _AnatomicalBody2DPainter extends CustomPainter {
               ..strokeWidth = 4.2
               ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
           );
+        } else if (hasIsolation && !isDimmedByIsolation) {
+          canvas.drawPath(
+            path,
+            Paint()
+              ..color = baseColor.withValues(alpha: 0.28)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2.6
+              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
+          );
         }
         canvas.drawPath(path, fillPaint);
         canvas.drawPath(path, strokePaint);
+
+        // Optional blind-spot marker beacon over zero-set muscles
+        if (showBlindSpotMarkers &&
+            !isDimmedByIsolation &&
+            isZero &&
+            displayMode == HeatmapDisplayMode.volume) {
+          final bounds = path.getBounds();
+          final center = bounds.center;
+          canvas.drawCircle(
+            center,
+            5.2,
+            Paint()
+              ..color = AppColors.accentAmber.withValues(alpha: 0.28)
+              ..style = PaintingStyle.fill,
+          );
+          canvas.drawCircle(
+            center,
+            4.8,
+            Paint()
+              ..color = AppColors.accentAmber.withValues(alpha: 0.72)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.0,
+          );
+          canvas.drawCircle(
+            center,
+            2.1,
+            Paint()
+              ..color = AppColors.accentAmber
+              ..style = PaintingStyle.fill,
+          );
+        }
       }
     }
   }
 
   Path _buildBodyChassisPath(Rect r) {
-    Offset pt(double x, double y) =>
-        Offset(r.left + x * r.width, r.top + y * r.height);
+    Offset pt(double x, double y) {
+      final warped = _warpNormalizedPoint(Offset(x, y), physiquePreset);
+      return Offset(r.left + warped.dx * r.width, r.top + warped.dy * r.height);
+    }
 
     final rightHalf = <Offset>[
       pt(0.50, 0.125),
@@ -340,7 +464,10 @@ class _AnatomicalBody2DPainter extends CustomPainter {
     return oldDelegate.subMuscleStats != subMuscleStats ||
         oldDelegate.displayMode != displayMode ||
         oldDelegate.selectedSubMuscleId != selectedSubMuscleId ||
-        oldDelegate.highlightGaps != highlightGaps;
+        oldDelegate.highlightGaps != highlightGaps ||
+        oldDelegate.physiquePreset != physiquePreset ||
+        oldDelegate.isolatedGroupId != isolatedGroupId ||
+        oldDelegate.showBlindSpotMarkers != showBlindSpotMarkers;
   }
 }
 

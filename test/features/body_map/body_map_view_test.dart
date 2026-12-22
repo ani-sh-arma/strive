@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:myoforge/core/domain/anatomy_ids.dart';
 import 'package:myoforge/core/domain/entities/anatomy_entities.dart';
 import 'package:myoforge/core/domain/entities/analytics_entities.dart';
+import 'package:myoforge/core/domain/entities/mastery_entities.dart';
 import 'package:myoforge/core/domain/entities/preferences_entities.dart';
 import 'package:myoforge/features/body_map/body_heatmap_2d_widget.dart';
 import 'package:myoforge/features/body_map/body_map_view.dart';
@@ -167,6 +168,13 @@ void main() {
   Widget buildHarness({
     HeatmapTimeWindow timeWindow = HeatmapTimeWindow.thisWeek,
     HeatmapDisplayMode displayMode = HeatmapDisplayMode.volume,
+    Map<String, MuscleMasteryStats>? subMuscleMastery,
+    PhysiquePreset? physiquePreset,
+    ValueChanged<PhysiquePreset>? onPhysiquePresetChanged,
+    String? isolatedGroupId,
+    ValueChanged<String?>? onIsolatedGroupChanged,
+    bool? showBlindSpotMarkers,
+    ValueChanged<bool>? onShowBlindSpotMarkersChanged,
     ValueChanged<HeatmapTimeWindow>? onTimeWindowChanged,
     ValueChanged<HeatmapDisplayMode>? onDisplayModeChanged,
     ValueChanged<Exercise>? onQuickLogExercise,
@@ -182,6 +190,13 @@ void main() {
           preferences: UserPreferences.defaults,
           timeWindow: timeWindow,
           displayMode: displayMode,
+          subMuscleMastery: subMuscleMastery,
+          physiquePreset: physiquePreset,
+          onPhysiquePresetChanged: onPhysiquePresetChanged,
+          isolatedGroupId: isolatedGroupId,
+          onIsolatedGroupChanged: onIsolatedGroupChanged,
+          showBlindSpotMarkers: showBlindSpotMarkers,
+          onShowBlindSpotMarkersChanged: onShowBlindSpotMarkersChanged,
           exercisesForSubMuscle: (id) =>
               id == AnatomyIds.midBack ? [chestSupportedRow] : const [],
           onTimeWindowChanged: onTimeWindowChanged ?? (_) {},
@@ -294,6 +309,114 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(MuscleInspectorSheet), findsOneWidget);
+    final sheetListFinder = find.descendant(
+      of: find.byType(MuscleInspectorSheet),
+      matching: find.byType(ListView),
+    );
+    await tester.drag(sheetListFinder, const Offset(0, -300));
+    await tester.pumpAndSettle();
     expect(find.text('Chest-Supported Row'), findsOneWidget);
+  });
+
+  testWidgets('390x844 toolbar toggles silhouette preset, blind-spot markers, and isolation spotlight with zero overflow',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    PhysiquePreset? changedPreset;
+    bool? changedMarkers;
+    String? changedIso;
+
+    await tester.pumpWidget(
+      buildHarness(
+        onPhysiquePresetChanged: (p) => changedPreset = p,
+        onShowBlindSpotMarkersChanged: (m) => changedMarkers = m,
+        onIsolatedGroupChanged: (g) => changedIso = g,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Silhouette toggle: Male -> Female
+    expect(find.text('Male'), findsOneWidget);
+    expect(find.text('Female'), findsOneWidget);
+    await tester.tap(find.text('Female'));
+    await tester.pumpAndSettle();
+    expect(changedPreset, PhysiquePreset.female);
+    var map2d = tester.widget<BodyHeatmap2DWidget>(
+      find.byType(BodyHeatmap2DWidget),
+    );
+    expect(map2d.physiquePreset, PhysiquePreset.female);
+
+    // Blind-spot marker toggle: on -> off
+    expect(map2d.showBlindSpotMarkers, isTrue);
+    await tester.tap(find.text('Markers'));
+    await tester.pumpAndSettle();
+    expect(changedMarkers, isFalse);
+    map2d = tester.widget<BodyHeatmap2DWidget>(
+      find.byType(BodyHeatmap2DWidget),
+    );
+    expect(map2d.showBlindSpotMarkers, isFalse);
+
+    // Isolation spotlight chip: tap Back -> spotlights Back, then tap All -> clears
+    final backChip = find.text('Back');
+    await tester.ensureVisible(backChip);
+    await tester.tap(backChip);
+    await tester.pumpAndSettle();
+    expect(changedIso, AnatomyIds.back);
+    map2d = tester.widget<BodyHeatmap2DWidget>(
+      find.byType(BodyHeatmap2DWidget),
+    );
+    expect(map2d.isolatedGroupId, AnatomyIds.back);
+    expect(find.text('Back · Clear'), findsOneWidget);
+    expect(find.text('All'), findsOneWidget);
+
+    await tester.tap(find.text('All'));
+    await tester.pumpAndSettle();
+    expect(changedIso, isNull);
+    map2d = tester.widget<BodyHeatmap2DWidget>(
+      find.byType(BodyHeatmap2DWidget),
+    );
+    expect(map2d.isolatedGroupId, isNull);
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('390x844 MuscleInspectorSheet renders Per-Muscle Mastery badge with zero overflow',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      buildHarness(
+        subMuscleMastery: const {
+          AnatomyIds.midBack: MuscleMasteryStats(
+            muscleId: AnatomyIds.midBack,
+            level: 12,
+            currentXp: 215,
+            xpForNextLevel: 480,
+            totalXp: 3420,
+            progress: 215 / 480,
+            lifetimeEffectiveSets: 162.5,
+          ),
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final calloutFinder = find.text('AVERAGE WEEKLY SETS');
+    await tester.ensureVisible(calloutFinder);
+    await tester.tap(calloutFinder);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MuscleInspectorSheet), findsOneWidget);
+    expect(find.text('Lvl 12'), findsOneWidget);
+    expect(find.text('Muscle mastery'), findsOneWidget);
+    expect(find.text('215 / 480 XP'), findsOneWidget);
+    expect(find.text('162.5 lifetime effective sets'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
