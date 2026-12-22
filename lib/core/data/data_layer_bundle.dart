@@ -1,0 +1,80 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../repositories/anatomy_repository.dart';
+import '../repositories/backup_repository.dart';
+import '../repositories/gamification_repository.dart';
+import '../repositories/preferences_repository.dart';
+import '../repositories/workout_repository.dart';
+import 'database/app_database.dart';
+import 'repositories/drift_anatomy_repository.dart';
+import 'repositories/drift_gamification_repository.dart';
+import 'repositories/drift_workout_repository.dart';
+import 'repositories/json_backup_repository.dart';
+import 'repositories/shared_prefs_preferences_repository.dart';
+import 'seeds/starter_routines_seed.dart';
+
+/// Composition root bundling all 5 persistence-agnostic repository contracts
+/// backed by the offline-first Drift SQLite & SharedPreferences layer.
+class DataLayerBundle {
+  const DataLayerBundle({
+    required this.anatomyRepository,
+    required this.workoutRepository,
+    required this.preferencesRepository,
+    required this.gamificationRepository,
+    required this.backupRepository,
+    required this.dispose,
+  });
+
+  final AnatomyRepository anatomyRepository;
+  final WorkoutRepository workoutRepository;
+  final PreferencesRepository preferencesRepository;
+  final GamificationRepository gamificationRepository;
+  final BackupRepository backupRepository;
+  final Future<void> Function() dispose;
+
+  /// Opens the persistent local SQLite database and SharedPreferences store,
+  /// seeding anatomy taxonomy, exercises, and starter routines on first launch.
+  static Future<DataLayerBundle> openLocal() async {
+    final db = await AppDatabase.openLocal();
+    await DatabaseSeeder.seedIfNeeded(db);
+    final prefs = await SharedPreferences.getInstance();
+    final preferencesRepository = SharedPrefsPreferencesRepository(prefs);
+
+    return _build(db: db, preferencesRepository: preferencesRepository);
+  }
+
+  /// Creates an isolated in-memory database and preferences store seeded with
+  /// canonical anatomy data, exercises, and starter routines for testing.
+  static Future<DataLayerBundle> openInMemory() async {
+    final db = AppDatabase.inMemory();
+    await DatabaseSeeder.seedIfNeeded(db);
+    final preferencesRepository = SharedPrefsPreferencesRepository.inMemory();
+
+    return _build(db: db, preferencesRepository: preferencesRepository);
+  }
+
+  static DataLayerBundle _build({
+    required AppDatabase db,
+    required SharedPrefsPreferencesRepository preferencesRepository,
+  }) {
+    final anatomyRepository = DriftAnatomyRepository(db);
+    final workoutRepository = DriftWorkoutRepository(db);
+    final gamificationRepository = DriftGamificationRepository(db);
+    final backupRepository = JsonBackupRepository(
+      db: db,
+      preferencesRepository: preferencesRepository,
+    );
+
+    return DataLayerBundle(
+      anatomyRepository: anatomyRepository,
+      workoutRepository: workoutRepository,
+      preferencesRepository: preferencesRepository,
+      gamificationRepository: gamificationRepository,
+      backupRepository: backupRepository,
+      dispose: () async {
+        await preferencesRepository.dispose();
+        await db.close();
+      },
+    );
+  }
+}
