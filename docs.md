@@ -143,8 +143,8 @@ flowchart TD
     ENG --> ENT
     REPO --> ENT
     DATA["lib/core/data/ (Drift/SQLite, SharedPrefs, Seeders)"] -. implements .-> REPO
-    DI["lib/app/providers.dart (Riverpod Wiring)"] --> DATA
-    DI --> REPO
+    MAIN["lib/main.dart (DataLayerBundle.openLocal() Override)"] --> DATA
+    DI["lib/app/providers/app_providers.dart (Riverpod Wiring)"] --> REPO
 ```
 
 ### Strict Layering Contract
@@ -154,18 +154,117 @@ flowchart TD
 | `lib/core/repositories/**` | Dart SDK, `lib/core/domain/**` | `drift`, `sqlite3`, `shared_preferences`, `data/**`, `features/**` |
 | `lib/core/data/**` | `drift`, `sqlite3`, `shared_preferences`, `repositories/**`, `domain/**` | `features/**` |
 | `lib/features/**` | `flutter`, `flutter_riverpod`, `go_router`, `fl_chart`, `webview_flutter`, `repositories/**`, `domain/**`, `app/theme/**`, `core/widgets/**` | `lib/core/data/**` (Drift tables, DAOs, DB classes) |
-| `lib/app/**` | Wires everything together (theme, router, Riverpod overrides) | Business logic inside widgets |
+| `lib/app/**` | Wires everything together (theme, router, Riverpod overrides) | `lib/core/data/**`, business logic inside widgets |
+
+### Implemented Folder Tree & Key Files
+```text
+assets/
+  body3d/
+    body_viewer.html                 # Self-contained offline Three.js WebGL viewer (~515 KB)
+body3d_src/
+  build.mjs                          # esbuild bundler -> assets/body3d/body_viewer.html
+  package.json
+  src/
+    anatomy.js                       # Procedural sculpted 28 sub-muscle meshes
+    main.js                          # WebGL scene, OrbitControls, JS bridge (MuscleChannel)
+lib/
+  main.dart                          # Composition root calling DataLayerBundle.openLocal()
+  app/
+    router.dart                      # GoRouter 5-tab StatefulShellRoute + pushed routes
+    providers/
+      app_providers.dart             # Riverpod providers, derived analytics & ActiveWorkoutController
+    theme/
+      app_colors.dart                # OLED dark palette, semantic heatmap colors & AppGradients
+      app_theme.dart                 # Material 3 dark theme
+      app_typography.dart            # Tabular figures & athletic type scale
+  core/
+    domain/
+      anatomy_ids.dart               # Canonical 11 group IDs & 28 sub-muscle IDs
+      entities/
+        anatomy_entities.dart        # MuscleGroup, SubMuscle, Exercise, ExerciseMuscleWeight
+        workout_entities.dart        # WorkoutSession, LoggedSet, WorkoutRoutine, RoutineExercise
+        analytics_entities.dart      # SubMuscleStats, MuscleGroupStats, ImbalanceAlert, RankProgress, XpEvent
+        preferences_entities.dart    # UserPreferences & unit/counting/window enums
+      engines/
+        muscle_volume_engine.dart    # Fractional/direct set aggregation & window filtering
+        recovery_engine.dart         # Exponential fatigue/recovery % curve
+        imbalance_analyzer.dart      # 6 structural ratio diagnostics
+        muscle_audit_engine.dart     # Routine coverage score & 0-set gap finder
+        xp_rank_engine.dart          # Working-set XP, zero-gap bonus, streak boosts, Bronze→Apex ranks
+        unit_converter.dart          # Canonical SI metric ↔ display unit conversion & formatters
+    repositories/
+      anatomy_repository.dart
+      workout_repository.dart
+      preferences_repository.dart
+      gamification_repository.dart
+      backup_repository.dart
+    data/
+      data_layer_bundle.dart         # openLocal() & openInMemory() composition helpers
+      database/
+        app_database.dart            # Drift database factory & schema
+        app_database.g.dart          # Generated Drift code
+        tables.dart                  # Relational table definitions
+      repositories/
+        drift_anatomy_repository.dart
+        drift_workout_repository.dart
+        drift_gamification_repository.dart
+        shared_prefs_preferences_repository.dart
+        json_backup_repository.dart
+      seeds/
+        anatomy_seed_data.dart       # 11 muscle groups, 28 sub-muscles
+        exercise_seed_data.dart      # 129 curated exercises with primary/secondary weights
+        starter_routines_seed.dart   # 3 starter routines + idempotent DatabaseSeeder
+    widgets/
+      athletic_widgets.dart          # ObsidianCard, GradientAccentButton, MetricPill, SectionHeader
+  features/
+    today/
+      today_screen.dart              # Hero rank banner, quick start, weekly stats, blind-spot callouts
+    body_map/
+      body_map_view.dart             # Unified 3D/2D heatmap stage, filters, imbalance pills
+      body_heatmap_3d_widget.dart    # Offline WebView Three.js bridge + auto fallback
+      body_heatmap_2d_widget.dart    # Native Canvas front/back anatomical fallback
+      body_map_colors.dart           # Volume & recovery color mapping helpers
+      muscle_inspector_sheet.dart    # Tap-to-inspect biomechanics drawer & quick log CTA
+    workout/
+      train_screen.dart              # Active resume/start, routine cards, library link
+      active_workout_screen.dart     # Live logger, RPE picker, per-arm toggle, rest timer, finish summary
+      exercise_picker_sheet.dart     # Search/group/sub-muscle/equipment modal picker
+      routine_builder_screen.dart    # Routine editor with live coverage feedback
+    exercises/
+      exercise_library_screen.dart   # Browse & filter all 129 exercises + anatomy metadata
+    gamification/
+      audit_screen.dart              # 11-muscle balance checklist, structural alerts, 28 sub-muscles
+      profile_screen.dart            # Rank card, fl_chart volume bars, XP ledger, workout history
+    settings/
+      settings_screen.dart           # Units, volume mode, MAV target, rest timer, 2D toggle, JSON backup
+test/
+  core/
+    engines_test.dart                # Pure Dart domain engine tests
+    data_layer_test.dart             # In-memory Drift seed, repository & backup tests
+  features/
+    body_map/
+      body_map_view_test.dart        # BodyMapView, 2D fallback & inspector widget tests
+  widget_test.dart                   # End-to-end 5-tab, settings persistence & workout/XP integration tests
+```
+
+### Canonical Seed Data Counts (First-Launch Idempotent Seeder)
+- **Muscle Groups:** `11` (`lib/core/data/seeds/anatomy_seed_data.dart`)
+- **Sub-Muscles:** `28` (`lib/core/data/seeds/anatomy_seed_data.dart`)
+- **Curated Exercises:** `129` (`lib/core/data/seeds/exercise_seed_data.dart`)
+- **Starter Routines:** `3` (`Balanced Full Body`, `Upper / Lower Split`, `Push / Pull / Legs` in `lib/core/data/seeds/starter_routines_seed.dart`)
 
 ### How to Swap Storage Later (e.g., Drift → Supabase / Isar / REST)
-1. Create a new adapter folder (e.g., `lib/core/data_supabase/`).
-2. Implement the 5 repository interfaces:
+Only **`lib/main.dart`** needs to change — zero edits are required in `lib/core/domain/`, `lib/core/repositories/`, `lib/app/providers/app_providers.dart`, or `lib/features/**`.
+
+1. Create a new adapter folder (e.g., `lib/core/data_supabase/`) implementing the 5 repository interfaces:
    - `AnatomyRepository`
    - `WorkoutRepository`
    - `PreferencesRepository`
    - `GamificationRepository`
    - `BackupRepository`
-3. Update the Riverpod provider overrides in `lib/app/providers.dart`.
-4. Existing offline backups (`BackupRepository.exportAllToJson` / `importFromJson`) transfer 100% of user data seamlessly.
+2. Provide a matching bundle factory (e.g., `SupabaseDataLayerBundle.open(...)`) returning those 5 instances.
+3. Replace `final bundle = await DataLayerBundle.openLocal();` in `lib/main.dart` with your new bundle factory — the existing `ProviderScope` overrides wire all 5 repositories across the entire app automatically.
+4. Existing offline JSON backups (`BackupRepository.exportAllToJson` / `importFromJson`) transfer 100% of user data seamlessly.
 
 ---
 
@@ -173,9 +272,14 @@ flowchart TD
 
 The 3D physique viewer runs **100% offline** inside `webview_flutter` (Android WebGL2 + iOS WKWebView Metal/WebGL) with zero external CDN requests at runtime.
 
-- **Authoring source:** `body3d_src/` (Three.js + bundled procedural or glTF sculpted anatomy mesh, compiled into a single self-contained HTML artifact).
-- **Bundled runtime asset:** `assets/body3d/body_viewer.html` (declared in `pubspec.yaml`).
-- **2D Fallback:** Native Flutter custom-painted anatomical front/back silhouette if WebGL fails to initialize or user enables battery-saver / 2D mode.
+- **Authoring source:** `body3d_src/` (Three.js + bundled procedural sculpted anatomy meshes in `src/anatomy.js` and scene/bridge logic in `src/main.js`, compiled via `esbuild` into a single self-contained HTML artifact).
+- **Bundled runtime asset:** `assets/body3d/body_viewer.html` (declared in `pubspec.yaml`, ~515 KB offline bundle).
+- **Rebuild command:**
+  ```bash
+  cd body3d_src && npm install && node build.mjs
+  ```
+  This outputs the updated self-contained offline viewer directly to `assets/body3d/body_viewer.html`.
+- **2D Fallback:** Native Flutter custom-painted anatomical front/back silhouette (`BodyHeatmap2DWidget`) if WebGL fails to initialize, on non-mobile/test platforms, or when the user enables `Prefer 2D body heatmap` in Settings.
 
 ### JS Bridge Protocol (Flutter → WebView)
 Every call passes clean JSON referencing the exact canonical 28 sub-muscle IDs from `AnatomyIds`:
@@ -238,13 +342,27 @@ Conversion and formatting happen **strictly at the UI boundary** via `UnitConver
 
 ---
 
-## 8. Phased Roadmap
+## 8. Current Implementation Status & Phased Roadmap
 
-### Phase 1 — Core MVP (Current Build)
+### Current Implementation Status (Phase 1 Complete)
+Phase 1 MVP is implemented and verified end-to-end with zero architecture violations:
+- **Domain & Engines (`lib/core/domain/`):** Canonical 11-group / 28-sub-muscle taxonomy, immutable entities, and 6 deterministic pure Dart engines (`MuscleVolumeEngine`, `RecoveryEngine`, `ImbalanceAnalyzer`, `MuscleAuditEngine`, `XpRankEngine`, `UnitConverter`).
+- **Offline Data Layer (`lib/core/data/`):** Drift/SQLite + SharedPreferences adapters implementing all 5 repository contracts, bundled via `DataLayerBundle.openLocal()` / `openInMemory()`, with idempotent seeding of **11 muscle groups**, **28 sub-muscles**, **129 curated exercises**, and **3 starter routines**, plus portable JSON backup export/import.
+- **3D/2D Heatmap (`lib/features/body_map/` & `body3d_src/`):** Self-contained offline Three.js WebGL viewer (`assets/body3d/body_viewer.html`, ~515 KB) with `MuscleChannel` JS bridge, volume/recovery modes, camera presets, automatic native 2D canvas fallback, and tap-to-inspect `MuscleInspectorSheet`.
+- **App Shell & Screens (`lib/app/` & `lib/features/`):** 5-tab `StatefulShellRoute` (`Today`, `Body Map`, `Train`, `Audit`, `Profile`), pushed `ActiveWorkoutScreen` (set logging, RPE picker, per-arm toggle, rest timer, XP finish dialog), `RoutineBuilderScreen`, `ExerciseLibraryScreen`, and `SettingsScreen`.
+- **Verification:** End-to-end widget tests (`test/widget_test.dart`), BodyMap widget tests, data layer integration tests, and pure engine unit tests all passing with zero forbidden imports outside `lib/core/data/` and `lib/main.dart`.
+
+**Where to Start Phase 2:**
+1. Add progressive overload computation engine (pure Dart) under `lib/core/domain/engines/` using `WorkoutRepository` history.
+2. Extend `ActiveWorkoutScreen` cards with double-progression target suggestions and PR badges.
+3. Add per-exercise e1RM / volume trend charts (`fl_chart`) linked from `ExerciseLibraryScreen` and `ProfileScreen`.
+4. Add mesocycle volume landmarks (MEV / MAV / MRV customization) and automatic deload recommendations.
+
+### Phase 1 — Core MVP (Completed)
 - Project foundation, OLED theme, modular domain layer, pure Dart engines.
-- Drift/SQLite offline database + seeded 11 groups, 28 sub-muscles, ~70–100+ exercises with accurate primary/secondary weights, starter routines.
-- Interactive 3D WebGL body heatmap + 2D fallback.
-- Active workout logger (fast set entry, RPE, set types, unilateral toggle, live rest timer, PR detection).
+- Drift/SQLite offline database + seeded **11 groups**, **28 sub-muscles**, **129 curated exercises** with accurate primary/secondary weights, and **3 starter routines**.
+- Interactive 3D WebGL body heatmap (`assets/body3d/body_viewer.html`) + 2D fallback.
+- Active workout logger (fast set entry, RPE, set types, unilateral toggle, live rest timer, finish XP summary).
 - Routine builder & 11-muscle routine coverage audit (0-set blind spots).
 - Muscle imbalance insights & XP / Rank tier progression with streak boost.
 - Full unit preferences & JSON offline backup/restore.
