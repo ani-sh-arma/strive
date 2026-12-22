@@ -1,18 +1,20 @@
-# MyoForge — Master Architecture & Product Specification
+# STRIVE — Master Architecture & Product Specification
 
-> **Working Name:** MyoForge (`com.myoforge.myoforge`)
+> **App Display Name:** STRIVE (`Train every muscle. Master every metric.`)
+> **Repository / Dart Package:** `/home/anish/main/projects/myoforge` (`package:myoforge`, preserved for import & history continuity)
 > **Platforms:** Android (`minSdk = 23`), iOS (`15.0+` via SwiftPM, compatible with `14.0+`)
 > **Stack:** Flutter 3.47.7 (Dart 3.13.5) · Riverpod · GoRouter · Drift/SQLite (swappable) · `webview_flutter` (offline Three.js WebGL heatmap) · `fl_chart`
 > **Persistence Strategy:** 100% Offline-first with strict modular repository boundaries
+> **Phase 2 Handoff:** See [phase2_handoff.md](phase2_handoff.md) for the agent-ready continuation blueprint.
 
 ---
 
 ## 1. Project Origin & Core Product Thesis
 
-MyoForge is inspired by **`@aestheticguyofficial`'s** breakdown *"Every Muscle Group Explained (and how to work them)"* and the **Top Challenger** workout visualization workflow, architected from day one to grow into a complete personal **Fitness OS**.
+STRIVE is inspired by **`@aestheticguyofficial`'s** breakdown *"Every Muscle Group Explained (and how to work them)"* and the **Top Challenger** workout visualization workflow, architected from day one to grow into a complete personal **Fitness OS**.
 
 ### What Makes It Unique
-Most workout trackers store logs as flat lists of exercises and total tonnage. MyoForge maps **every set** back to the exact **sub-muscle anatomy** (using primary & secondary fractional weights), turning raw gym logs into a live visual signal:
+Most workout trackers store logs as flat lists of exercises and total tonnage. STRIVE maps **every set** back to the exact **sub-muscle anatomy** (using primary & secondary fractional weights), turning raw gym logs into a live visual signal:
 
 - **Spot 0-set blind spots instantly:** Surface commonly neglected heads (Mid Back, Rear Delts, Brachialis, Soleus, Hamstrings, Obliques, Lower Chest).
 - **Detect structural imbalances:** Compare opposing or adjacent pairs (Quad:Hamstring, Push:Pull, Front+Side:Rear Delt, Upper:Mid/Lower Chest, Vertical:Horizontal Pull, Gastrocnemius:Soleus).
@@ -82,7 +84,7 @@ Most workout trackers store logs as flat lists of exercises and total tonnage. M
 
 ## 4. Design System & Selective Gradient Policy
 
-MyoForge uses an **OLED Dark Athletic** aesthetic: razor-sharp obsidian layers, disciplined contrast, tabular numeric precision, and **restrained selective gradients**.
+STRIVE uses an **OLED Dark Athletic** aesthetic: razor-sharp obsidian layers, disciplined contrast, tabular numeric precision, and **restrained selective gradients**.
 
 ### Color Tokens (`lib/app/theme/app_colors.dart`)
 
@@ -133,7 +135,7 @@ Gradients are **high-signal visual punctuation**, never decorative wallpaper.
 
 ## 5. Modular Offline-First Architecture
 
-MyoForge enforces a strict unidirectional dependency rule so persistence can be swapped (e.g., Drift/SQLite → Supabase, Isar, or REST API) with **ZERO edits to `lib/core/domain/`, `lib/core/repositories/`, or `lib/features/**`**.
+STRIVE enforces a strict unidirectional dependency rule so persistence can be swapped (e.g., Drift/SQLite → Supabase, Isar, or REST API) with **ZERO edits to `lib/core/domain/`, `lib/core/repositories/`, or `lib/features/**`**.
 
 ```mermaid
 flowchart TD
@@ -353,10 +355,12 @@ Phase 1 MVP is implemented and verified end-to-end with zero architecture violat
 - **Verification:** End-to-end widget tests (`test/widget_test.dart`), BodyMap widget tests, data layer integration tests, and pure engine unit tests all passing with zero forbidden imports outside `lib/core/data/` and `lib/main.dart`.
 
 **Where to Start Phase 2:**
-1. Add progressive overload computation engine (pure Dart) under `lib/core/domain/engines/` using `WorkoutRepository` history.
-2. Extend `ActiveWorkoutScreen` cards with double-progression target suggestions and PR badges.
-3. Add per-exercise e1RM / volume trend charts (`fl_chart`) linked from `ExerciseLibraryScreen` and `ProfileScreen`.
-4. Add mesocycle volume landmarks (MEV / MAV / MRV customization) and automatic deload recommendations.
+> **Full Agent-Ready Blueprint:** Read **[phase2_handoff.md](phase2_handoff.md)** first. It contains exact codebase maps, JS bridge contracts, Drift v1→v2 migration specs, parallel-agent workstreams (2A–2D), disjoint file ownership matrices, and Phase 3–4 interface blueprints.
+
+1. **Workstream 2A:** Progressive Overload Coach (`OverloadCoachEngine`), PR detection, `PlateCalculatorSheet`, and superset grouping (`supersetGroupId` Drift v2 migration).
+2. **Workstream 2B:** Live Routine Balance Simulator, 1-tap "Auto-Fix Gaps", and expanded split templates (4-day Upper/Lower, 6-day PPL, 3-day Full Body, Torso/Limbs).
+3. **Workstream 2C:** 3D sculpted anatomy upgrades (Male/Female athletic presets, muscle-group isolation spotlight, 3D blind-spot markers) and Per-Muscle Mastery Levels (`Lvl 1–50`).
+4. **Workstream 2D:** Per-exercise e1RM & volume trend charts (`fl_chart`), consistency calendar heatmap, and `DeloadDetectorEngine`.
 
 ### Phase 1 — Core MVP (Completed)
 - Project foundation, OLED theme, modular domain layer, pure Dart engines.
