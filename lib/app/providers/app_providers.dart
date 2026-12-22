@@ -8,10 +8,12 @@ import '../../core/domain/anatomy_ids.dart';
 import '../../core/domain/engines/imbalance_analyzer.dart';
 import '../../core/domain/engines/muscle_audit_engine.dart';
 import '../../core/domain/engines/muscle_volume_engine.dart';
+import '../../core/domain/engines/overload_coach_engine.dart';
 import '../../core/domain/engines/recovery_engine.dart';
 import '../../core/domain/engines/xp_rank_engine.dart';
 import '../../core/domain/entities/analytics_entities.dart';
 import '../../core/domain/entities/anatomy_entities.dart';
+import '../../core/domain/entities/overload_entities.dart';
 import '../../core/domain/entities/preferences_entities.dart';
 import '../../core/domain/entities/workout_entities.dart';
 import '../../core/repositories/anatomy_repository.dart';
@@ -78,6 +80,10 @@ final muscleAuditEngineProvider = Provider<MuscleAuditEngine>(
 
 final xpRankEngineProvider = Provider<XpRankEngine>(
   (ref) => const XpRankEngine(),
+);
+
+final overloadCoachEngineProvider = Provider<OverloadCoachEngine>(
+  (ref) => const OverloadCoachEngine(),
 );
 
 // -----------------------------------------------------------------------------
@@ -287,6 +293,7 @@ class WorkoutFinishSummary {
     required this.zeroGapBonusAwarded,
     required this.musclesHitCount,
     required this.newlyClosedBlindSpots,
+    this.prCount = 0,
   });
 
   final String sessionName;
@@ -298,6 +305,21 @@ class WorkoutFinishSummary {
   final bool zeroGapBonusAwarded;
   final int musclesHitCount;
   final int newlyClosedBlindSpots;
+  final int prCount;
+}
+
+class PersonalRecordBannerEvent {
+  const PersonalRecordBannerEvent({
+    required this.sequence,
+    required this.exerciseName,
+    required this.records,
+    required this.xpAwarded,
+  });
+
+  final int sequence;
+  final String exerciseName;
+  final List<PersonalRecord> records;
+  final int xpAwarded;
 }
 
 class ActiveWorkoutState {
@@ -305,6 +327,13 @@ class ActiveWorkoutState {
     this.session,
     this.exerciseOrder = const [],
     this.previousSetsByExercise = const {},
+    this.historicalSetsByExercise = const {},
+    this.recommendationsByExercise = const {},
+    this.targetRepsByExercise = const {},
+    this.sessionPrsBySetId = const {},
+    this.awardedPrKeys = const {},
+    this.lastPrEvent,
+    this.supersetGroupByExercise = const {},
     this.sessionXpEarned = 0,
     this.awardedSetIds = const {},
     this.elapsedSeconds = 0,
@@ -318,6 +347,13 @@ class ActiveWorkoutState {
   final WorkoutSession? session;
   final List<String> exerciseOrder;
   final Map<String, List<LoggedSet>> previousSetsByExercise;
+  final Map<String, List<LoggedSet>> historicalSetsByExercise;
+  final Map<String, OverloadRecommendation> recommendationsByExercise;
+  final Map<String, ({int min, int max})> targetRepsByExercise;
+  final Map<String, List<PersonalRecord>> sessionPrsBySetId;
+  final Set<String> awardedPrKeys;
+  final PersonalRecordBannerEvent? lastPrEvent;
+  final Map<String, String?> supersetGroupByExercise;
   final int sessionXpEarned;
   final Set<String> awardedSetIds;
   final int elapsedSeconds;
@@ -339,6 +375,20 @@ class ActiveWorkoutState {
 
   double get totalVolumeKg => session?.totalVolumeLoadKg ?? 0.0;
 
+  int get sessionPrCount => awardedPrKeys.length;
+
+  Map<String, String> get supersetLabels =>
+      const OverloadCoachEngine().computeSupersetLabels(
+        exerciseOrder: exerciseOrder,
+        supersetGroupByExercise: supersetGroupByExercise,
+      );
+
+  bool isExerciseInSuperset(String exerciseId) =>
+      supersetLabels.containsKey(exerciseId);
+
+  List<PersonalRecord> prsForSet(String setId) =>
+      sessionPrsBySetId[setId] ?? const <PersonalRecord>[];
+
   List<LoggedSet> setsForExercise(String exerciseId) {
     final sets = session?.sets
             .where((s) => s.exerciseId == exerciseId)
@@ -353,6 +403,14 @@ class ActiveWorkoutState {
     bool clearSession = false,
     List<String>? exerciseOrder,
     Map<String, List<LoggedSet>>? previousSetsByExercise,
+    Map<String, List<LoggedSet>>? historicalSetsByExercise,
+    Map<String, OverloadRecommendation>? recommendationsByExercise,
+    Map<String, ({int min, int max})>? targetRepsByExercise,
+    Map<String, List<PersonalRecord>>? sessionPrsBySetId,
+    Set<String>? awardedPrKeys,
+    PersonalRecordBannerEvent? lastPrEvent,
+    bool clearLastPrEvent = false,
+    Map<String, String?>? supersetGroupByExercise,
     int? sessionXpEarned,
     Set<String>? awardedSetIds,
     int? elapsedSeconds,
@@ -367,6 +425,17 @@ class ActiveWorkoutState {
       exerciseOrder: exerciseOrder ?? this.exerciseOrder,
       previousSetsByExercise:
           previousSetsByExercise ?? this.previousSetsByExercise,
+      historicalSetsByExercise:
+          historicalSetsByExercise ?? this.historicalSetsByExercise,
+      recommendationsByExercise:
+          recommendationsByExercise ?? this.recommendationsByExercise,
+      targetRepsByExercise: targetRepsByExercise ?? this.targetRepsByExercise,
+      sessionPrsBySetId: sessionPrsBySetId ?? this.sessionPrsBySetId,
+      awardedPrKeys: awardedPrKeys ?? this.awardedPrKeys,
+      lastPrEvent:
+          clearLastPrEvent ? null : (lastPrEvent ?? this.lastPrEvent),
+      supersetGroupByExercise:
+          supersetGroupByExercise ?? this.supersetGroupByExercise,
       sessionXpEarned: sessionXpEarned ?? this.sessionXpEarned,
       awardedSetIds: awardedSetIds ?? this.awardedSetIds,
       elapsedSeconds: elapsedSeconds ?? this.elapsedSeconds,
@@ -388,11 +457,14 @@ final activeWorkoutControllerProvider =
 class ActiveWorkoutController extends Notifier<ActiveWorkoutState> {
   Timer? _elapsedTimer;
   Timer? _restTimer;
+  int _prEventSequence = 0;
 
   WorkoutRepository get _workoutRepo => ref.read(workoutRepositoryProvider);
   GamificationRepository get _gamificationRepo =>
       ref.read(gamificationRepositoryProvider);
   XpRankEngine get _xpEngine => ref.read(xpRankEngineProvider);
+  OverloadCoachEngine get _overloadEngine =>
+      ref.read(overloadCoachEngineProvider);
 
   @override
   ActiveWorkoutState build() {
@@ -432,32 +504,58 @@ class ActiveWorkoutController extends Notifier<ActiveWorkoutState> {
 
   Future<void> resumeSession(WorkoutSession session) async {
     final orderedIds = <String>[];
+    final supersetMap = <String, String?>{};
     for (final s in session.sets) {
       if (!orderedIds.contains(s.exerciseId)) {
         orderedIds.add(s.exerciseId);
       }
+      if (s.supersetGroupId != null && s.supersetGroupId!.isNotEmpty) {
+        supersetMap[s.exerciseId] = s.supersetGroupId;
+      }
     }
 
+    final exercises = ref.read(exercisesProvider).valueOrNull ?? const [];
+    final exerciseMap = {for (final e in exercises) e.id: e};
+    final prefs =
+        ref.read(userPreferencesProvider).valueOrNull ?? UserPreferences.defaults;
+
     final prevMap = <String, List<LoggedSet>>{};
+    final histMap = <String, List<LoggedSet>>{};
+    final recMap = <String, OverloadRecommendation>{};
+
     for (final exId in orderedIds) {
-      prevMap[exId] = await _workoutRepo.getLastLoggedSetsForExercise(exId);
+      final prev = await _workoutRepo.getLastLoggedSetsForExercise(exId);
+      final hist = (await _workoutRepo.getCompletedSetsForExercise(exId))
+          .where((s) => s.sessionId != session.id)
+          .toList(growable: false);
+      prevMap[exId] = prev;
+      histMap[exId] = hist;
+      final ex = exerciseMap[exId];
+      if (ex != null) {
+        recMap[exId] = _overloadEngine.recommendNextSession(
+          exercise: ex,
+          previousSets: prev,
+          displayUnit: prefs.weightUnit,
+        );
+      }
     }
 
     final zeroIds = _currentZeroSubMuscleIds();
     final elapsed = DateTime.now().difference(session.startedAt).inSeconds;
-    final defaultRest =
-        ref.read(userPreferencesProvider).valueOrNull?.defaultRestSeconds ?? 90;
 
     state = ActiveWorkoutState(
       session: session,
       exerciseOrder: orderedIds,
       previousSetsByExercise: prevMap,
+      historicalSetsByExercise: histMap,
+      recommendationsByExercise: recMap,
+      supersetGroupByExercise: supersetMap,
       awardedSetIds: {
         for (final s in session.sets)
           if (s.countsTowardVolume) s.id,
       },
       elapsedSeconds: elapsed < 0 ? 0 : elapsed,
-      restDurationSeconds: defaultRest,
+      restDurationSeconds: prefs.defaultRestSeconds,
       initialZeroSubMuscleIds: zeroIds,
     );
     _ensureElapsedTimer();
@@ -469,8 +567,8 @@ class ActiveWorkoutController extends Notifier<ActiveWorkoutState> {
     List<RoutineExercise> routineExercises = const [],
   }) async {
     final zeroIds = _currentZeroSubMuscleIds();
-    final defaultRest =
-        ref.read(userPreferencesProvider).valueOrNull?.defaultRestSeconds ?? 90;
+    final prefs =
+        ref.read(userPreferencesProvider).valueOrNull ?? UserPreferences.defaults;
 
     final session = await _workoutRepo.startSession(
       name: name,
@@ -483,6 +581,10 @@ class ActiveWorkoutController extends Notifier<ActiveWorkoutState> {
 
     final orderedIds = <String>[];
     final prevMap = <String, List<LoggedSet>>{};
+    final histMap = <String, List<LoggedSet>>{};
+    final recMap = <String, OverloadRecommendation>{};
+    final targetRepsMap = <String, ({int min, int max})>{};
+    final supersetMap = <String, String?>{};
     final createdSets = <LoggedSet>[];
 
     final sortedRoutine = [...routineExercises]
@@ -492,14 +594,37 @@ class ActiveWorkoutController extends Notifier<ActiveWorkoutState> {
       if (!orderedIds.contains(re.exerciseId)) {
         orderedIds.add(re.exerciseId);
       }
+      if (re.supersetGroupId != null && re.supersetGroupId!.isNotEmpty) {
+        supersetMap[re.exerciseId] = re.supersetGroupId;
+      }
+      targetRepsMap[re.exerciseId] = (
+        min: re.targetRepsMin,
+        max: re.targetRepsMax,
+      );
+
       final prev =
           await _workoutRepo.getLastLoggedSetsForExercise(re.exerciseId);
+      final hist =
+          (await _workoutRepo.getCompletedSetsForExercise(re.exerciseId))
+              .where((s) => s.sessionId != session.id)
+              .toList(growable: false);
       prevMap[re.exerciseId] = prev;
+      histMap[re.exerciseId] = hist;
       final ex = exerciseMap[re.exerciseId];
+      if (ex != null) {
+        recMap[re.exerciseId] = _overloadEngine.recommendNextSession(
+          exercise: ex,
+          previousSets: prev,
+          targetRepsMin: re.targetRepsMin,
+          targetRepsMax: re.targetRepsMax,
+          displayUnit: prefs.weightUnit,
+        );
+      }
       final setCount = re.targetSets.clamp(1, 10);
 
       for (var i = 0; i < setCount; i++) {
-        final prevSet = i < prev.length ? prev[i] : (prev.isNotEmpty ? prev.last : null);
+        final prevSet =
+            i < prev.length ? prev[i] : (prev.isNotEmpty ? prev.last : null);
         final logged = LoggedSet(
           id: _uuid.v4(),
           sessionId: session.id,
@@ -510,6 +635,7 @@ class ActiveWorkoutController extends Notifier<ActiveWorkoutState> {
           reps: prevSet?.reps ?? re.targetRepsMin,
           rpe: re.targetRpe,
           isPerArm: prevSet?.isPerArm ?? (ex?.isUnilateral ?? false),
+          supersetGroupId: re.supersetGroupId,
         );
         createdSets.add(logged);
         await _workoutRepo.upsertSet(logged);
@@ -520,10 +646,14 @@ class ActiveWorkoutController extends Notifier<ActiveWorkoutState> {
       session: session.copyWith(sets: createdSets),
       exerciseOrder: orderedIds,
       previousSetsByExercise: prevMap,
+      historicalSetsByExercise: histMap,
+      recommendationsByExercise: recMap,
+      targetRepsByExercise: targetRepsMap,
+      supersetGroupByExercise: supersetMap,
       sessionXpEarned: 0,
       awardedSetIds: const {},
       elapsedSeconds: 0,
-      restDurationSeconds: defaultRest,
+      restDurationSeconds: prefs.defaultRestSeconds,
       restActive: false,
       restRemainingSeconds: 0,
       initialZeroSubMuscleIds: zeroIds,
@@ -544,7 +674,18 @@ class ActiveWorkoutController extends Notifier<ActiveWorkoutState> {
     final s = state.session;
     if (s == null) return;
 
+    final prefs =
+        ref.read(userPreferencesProvider).valueOrNull ?? UserPreferences.defaults;
     final prev = await _workoutRepo.getLastLoggedSetsForExercise(exercise.id);
+    final hist = (await _workoutRepo.getCompletedSetsForExercise(exercise.id))
+        .where((item) => item.sessionId != s.id)
+        .toList(growable: false);
+    final rec = _overloadEngine.recommendNextSession(
+      exercise: exercise,
+      previousSets: prev,
+      displayUnit: prefs.weightUnit,
+    );
+
     final updatedOrder = state.exerciseOrder.contains(exercise.id)
         ? state.exerciseOrder
         : [...state.exerciseOrder, exercise.id];
@@ -552,8 +693,17 @@ class ActiveWorkoutController extends Notifier<ActiveWorkoutState> {
       ...state.previousSetsByExercise,
       exercise.id: prev,
     };
+    final updatedHist = {
+      ...state.historicalSetsByExercise,
+      exercise.id: hist,
+    };
+    final updatedRecs = {
+      ...state.recommendationsByExercise,
+      exercise.id: rec,
+    };
 
     final existingForEx = state.setsForExercise(exercise.id);
+    final existingGroupId = state.supersetGroupByExercise[exercise.id];
     var nextIndex = existingForEx.length;
     final newSets = <LoggedSet>[];
 
@@ -570,6 +720,7 @@ class ActiveWorkoutController extends Notifier<ActiveWorkoutState> {
           weightKg: prevSet?.weightKg ?? 0.0,
           reps: prevSet?.reps ?? 10,
           isPerArm: prevSet?.isPerArm ?? exercise.isUnilateral,
+          supersetGroupId: existingGroupId,
         );
         newSets.add(logged);
         await _workoutRepo.upsertSet(logged);
@@ -580,6 +731,8 @@ class ActiveWorkoutController extends Notifier<ActiveWorkoutState> {
       session: s.copyWith(sets: [...s.sets, ...newSets]),
       exerciseOrder: updatedOrder,
       previousSetsByExercise: updatedPrev,
+      historicalSetsByExercise: updatedHist,
+      recommendationsByExercise: updatedRecs,
     );
   }
 
@@ -595,11 +748,107 @@ class ActiveWorkoutController extends Notifier<ActiveWorkoutState> {
     final remaining = s.sets.where((set) => set.exerciseId != exerciseId).toList();
     final updatedOrder =
         state.exerciseOrder.where((id) => id != exerciseId).toList();
+    final updatedSupersets = {...state.supersetGroupByExercise}
+      ..remove(exerciseId);
+
+    final cleaned = await _cleanupOrphanSupersets(
+      sets: remaining,
+      order: updatedOrder,
+      supersetMap: updatedSupersets,
+    );
 
     state = state.copyWith(
-      session: s.copyWith(sets: remaining),
+      session: s.copyWith(sets: cleaned.sets),
       exerciseOrder: updatedOrder,
+      supersetGroupByExercise: cleaned.supersetMap,
     );
+  }
+
+  Future<void> linkSuperset(String exerciseIdA, String exerciseIdB) async {
+    final s = state.session;
+    if (s == null || exerciseIdA == exerciseIdB) return;
+    if (!state.exerciseOrder.contains(exerciseIdA) ||
+        !state.exerciseOrder.contains(exerciseIdB)) {
+      return;
+    }
+
+    final existingA = state.supersetGroupByExercise[exerciseIdA];
+    final existingB = state.supersetGroupByExercise[exerciseIdB];
+    final groupId = (existingA != null && existingA.isNotEmpty)
+        ? existingA
+        : ((existingB != null && existingB.isNotEmpty)
+            ? existingB
+            : 'ss_${_uuid.v4().substring(0, 8)}');
+
+    final updatedSupersets = {
+      ...state.supersetGroupByExercise,
+      exerciseIdA: groupId,
+      exerciseIdB: groupId,
+    };
+
+    // Place exerciseIdB right after the last current member of groupId so
+    // paired A1/A2 cards stay visually adjacent.
+    final updatedOrder = [...state.exerciseOrder];
+    updatedOrder.remove(exerciseIdB);
+    var insertIndex = updatedOrder.indexOf(exerciseIdA) + 1;
+    for (var i = insertIndex; i < updatedOrder.length; i++) {
+      if (updatedSupersets[updatedOrder[i]] == groupId) {
+        insertIndex = i + 1;
+      }
+    }
+    updatedOrder.insert(insertIndex.clamp(0, updatedOrder.length), exerciseIdB);
+
+    final updatedSets = <LoggedSet>[];
+    for (final set in s.sets) {
+      if (set.exerciseId == exerciseIdA || set.exerciseId == exerciseIdB) {
+        final modified = set.copyWith(supersetGroupId: groupId);
+        await _workoutRepo.upsertSet(modified);
+        updatedSets.add(modified);
+      } else {
+        updatedSets.add(set);
+      }
+    }
+
+    state = state.copyWith(
+      session: s.copyWith(sets: updatedSets),
+      exerciseOrder: updatedOrder,
+      supersetGroupByExercise: updatedSupersets,
+    );
+  }
+
+  Future<void> unlinkSuperset(String exerciseId) async {
+    final s = state.session;
+    if (s == null) return;
+
+    final updatedSupersets = {...state.supersetGroupByExercise}
+      ..remove(exerciseId);
+    final updatedSets = <LoggedSet>[];
+    for (final set in s.sets) {
+      if (set.exerciseId == exerciseId && set.supersetGroupId != null) {
+        final modified = set.copyWith(clearSupersetGroupId: true);
+        await _workoutRepo.upsertSet(modified);
+        updatedSets.add(modified);
+      } else {
+        updatedSets.add(set);
+      }
+    }
+
+    final cleaned = await _cleanupOrphanSupersets(
+      sets: updatedSets,
+      order: state.exerciseOrder,
+      supersetMap: updatedSupersets,
+    );
+
+    state = state.copyWith(
+      session: s.copyWith(sets: cleaned.sets),
+      supersetGroupByExercise: cleaned.supersetMap,
+    );
+  }
+
+  void dismissPrBanner() {
+    if (state.lastPrEvent != null) {
+      state = state.copyWith(clearLastPrEvent: true);
+    }
   }
 
   Future<void> addSet(String exerciseId) async {
@@ -610,6 +859,7 @@ class ActiveWorkoutController extends Notifier<ActiveWorkoutState> {
     final prev = state.previousSetsByExercise[exerciseId] ?? const [];
     final template =
         current.isNotEmpty ? current.last : (prev.isNotEmpty ? prev.last : null);
+    final groupId = state.supersetGroupByExercise[exerciseId];
 
     final newSet = LoggedSet(
       id: _uuid.v4(),
@@ -621,6 +871,7 @@ class ActiveWorkoutController extends Notifier<ActiveWorkoutState> {
       reps: template?.reps ?? 10,
       rpe: template?.rpe,
       isPerArm: template?.isPerArm ?? false,
+      supersetGroupId: groupId,
     );
 
     await _workoutRepo.upsertSet(newSet);
@@ -629,13 +880,30 @@ class ActiveWorkoutController extends Notifier<ActiveWorkoutState> {
     );
   }
 
+  Future<void> applyWeightToNextIncompleteSet(
+    String exerciseId,
+    double weightKg,
+  ) async {
+    final sets = state.setsForExercise(exerciseId);
+    if (sets.isEmpty) return;
+    final target = sets.firstWhere(
+      (set) => !set.isCompleted,
+      orElse: () => sets.last,
+    );
+    await updateSet(target.copyWith(weightKg: weightKg));
+  }
+
   Future<void> deleteSet(String setId) async {
     final s = state.session;
     if (s == null) return;
 
     await _workoutRepo.deleteSet(setId);
     final updated = s.sets.where((set) => set.id != setId).toList();
-    state = state.copyWith(session: s.copyWith(sets: updated));
+    final updatedPrs = {...state.sessionPrsBySetId}..remove(setId);
+    state = state.copyWith(
+      session: s.copyWith(sets: updated),
+      sessionPrsBySetId: updatedPrs,
+    );
   }
 
   Future<void> updateSet(LoggedSet updatedSet) async {
@@ -683,36 +951,110 @@ class ActiveWorkoutController extends Notifier<ActiveWorkoutState> {
     ];
 
     var gainedXp = 0;
+    var prXpAwarded = 0;
     final awarded = {...state.awardedSetIds};
+    final awardedPrs = {...state.awardedPrKeys};
+    final updatedPrsBySet = {...state.sessionPrsBySetId};
+    PersonalRecordBannerEvent? nextBannerEvent;
 
-    if (nextCompleted &&
-        updated.countsTowardVolume &&
-        !awarded.contains(updated.id)) {
+    if (!nextCompleted) {
+      updatedPrsBySet.remove(updated.id);
+    } else if (updated.countsTowardVolume) {
       final streak = ref.read(streakWeeksProvider);
-      gainedXp = _xpEngine.calculateSetXp(updated, streakWeeks: streak);
-      if (gainedXp > 0) {
-        awarded.add(updated.id);
-        await _gamificationRepo.addXpEvent(
-          XpEvent(
-            id: _uuid.v4(),
-            type: XpEventType.workingSet,
-            amount: gainedXp,
-            description: 'Completed ${updated.setType.name} set',
-            createdAt: DateTime.now(),
-            sessionId: s.id,
-          ),
-        );
+
+      if (!awarded.contains(updated.id)) {
+        gainedXp = _xpEngine.calculateSetXp(updated, streakWeeks: streak);
+        if (gainedXp > 0) {
+          awarded.add(updated.id);
+          await _gamificationRepo.addXpEvent(
+            XpEvent(
+              id: _uuid.v4(),
+              type: XpEventType.workingSet,
+              amount: gainedXp,
+              description: 'Completed ${updated.setType.name} set',
+              createdAt: DateTime.now(),
+              sessionId: s.id,
+            ),
+          );
+        }
       }
-      startRestTimer();
+
+      // Live PR detection against historical completed sets for this exercise.
+      final history =
+          state.historicalSetsByExercise[updated.exerciseId] ?? const [];
+      final detectedPrs = _overloadEngine.detectPersonalRecords(
+        candidate: updated,
+        historicalSets: history,
+      );
+      if (detectedPrs.isNotEmpty) {
+        updatedPrsBySet[updated.id] = detectedPrs;
+        final newlyAwardable = <PersonalRecord>[];
+        for (final pr in detectedPrs) {
+          final key = '${pr.exerciseId}:${pr.type.name}';
+          if (awardedPrs.add(key)) {
+            newlyAwardable.add(pr);
+          }
+        }
+        if (newlyAwardable.isNotEmpty) {
+          prXpAwarded = _xpEngine.calculatePrBonusXp(
+            prCount: newlyAwardable.length,
+            streakWeeks: streak,
+          );
+          final exercises = ref.read(exercisesProvider).valueOrNull ?? const [];
+          final exName = exercises
+                  .where((e) => e.id == updated.exerciseId)
+                  .map((e) => e.name)
+                  .firstOrNull ??
+              'Exercise';
+          final labels =
+              newlyAwardable.map((p) => p.type.displayLabel).join(', ');
+          await _gamificationRepo.addXpEvent(
+            XpEvent(
+              id: _uuid.v4(),
+              type: XpEventType.personalRecord,
+              amount: prXpAwarded,
+              description: '$exName — $labels',
+              createdAt: DateTime.now(),
+              sessionId: s.id,
+            ),
+          );
+          _prEventSequence++;
+          nextBannerEvent = PersonalRecordBannerEvent(
+            sequence: _prEventSequence,
+            exerciseName: exName,
+            records: newlyAwardable,
+            xpAwarded: prXpAwarded,
+          );
+        }
+      } else {
+        updatedPrsBySet.remove(updated.id);
+      }
+
+      // Smart alternating rest behavior for supersets.
+      final groupId = state.supersetGroupByExercise[updated.exerciseId];
+      if (groupId != null && state.isExerciseInSuperset(updated.exerciseId)) {
+        final members = state.exerciseOrder
+            .where((id) => state.supersetGroupByExercise[id] == groupId)
+            .toList(growable: false);
+        final isLastInGroup =
+            members.isNotEmpty && members.last == updated.exerciseId;
+        startRestTimer(isLastInGroup ? state.restDurationSeconds : 20);
+      } else {
+        startRestTimer();
+      }
       unawaited(HapticFeedback.lightImpact());
     }
 
+    final totalGained = gainedXp + prXpAwarded;
     state = state.copyWith(
       session: s.copyWith(sets: updatedSets),
-      sessionXpEarned: state.sessionXpEarned + gainedXp,
+      sessionXpEarned: state.sessionXpEarned + totalGained,
       awardedSetIds: awarded,
+      awardedPrKeys: awardedPrs,
+      sessionPrsBySetId: updatedPrsBySet,
+      lastPrEvent: nextBannerEvent ?? state.lastPrEvent,
     );
-    return gainedXp;
+    return totalGained;
   }
 
   Future<int> completeAllSetsForExercise(String exerciseId) async {
@@ -856,6 +1198,7 @@ class ActiveWorkoutController extends Notifier<ActiveWorkoutState> {
       zeroGapBonusAwarded: awardedZeroGap,
       musclesHitCount: hitGroups.length,
       newlyClosedBlindSpots: closedBlindSpots,
+      prCount: state.sessionPrCount,
     );
 
     final defaultRest =
@@ -882,6 +1225,48 @@ class ActiveWorkoutController extends Notifier<ActiveWorkoutState> {
       for (final entry in stats.entries)
         if (entry.value.status == VolumeStatus.zero) entry.key,
     };
+  }
+
+  Future<({List<LoggedSet> sets, Map<String, String?> supersetMap})>
+      _cleanupOrphanSupersets({
+    required List<LoggedSet> sets,
+    required List<String> order,
+    required Map<String, String?> supersetMap,
+  }) async {
+    final counts = <String, List<String>>{};
+    for (final exId in order) {
+      final gid = supersetMap[exId];
+      if (gid == null || gid.isEmpty) continue;
+      counts.putIfAbsent(gid, () => []).add(exId);
+    }
+
+    final orphanExercises = <String>{};
+    for (final entry in counts.entries) {
+      if (entry.value.length < 2) {
+        orphanExercises.addAll(entry.value);
+      }
+    }
+    if (orphanExercises.isEmpty) {
+      return (sets: sets, supersetMap: supersetMap);
+    }
+
+    final nextMap = {...supersetMap};
+    for (final exId in orphanExercises) {
+      nextMap.remove(exId);
+    }
+
+    final nextSets = <LoggedSet>[];
+    for (final set in sets) {
+      if (orphanExercises.contains(set.exerciseId) &&
+          set.supersetGroupId != null) {
+        final modified = set.copyWith(clearSupersetGroupId: true);
+        await _workoutRepo.upsertSet(modified);
+        nextSets.add(modified);
+      } else {
+        nextSets.add(set);
+      }
+    }
+    return (sets: nextSets, supersetMap: nextMap);
   }
 
   void _ensureElapsedTimer() {

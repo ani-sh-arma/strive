@@ -11,22 +11,82 @@ import '../../app/theme/app_typography.dart';
 import '../../core/domain/anatomy_ids.dart';
 import '../../core/domain/engines/unit_converter.dart';
 import '../../core/domain/entities/anatomy_entities.dart';
+import '../../core/domain/entities/overload_entities.dart';
 import '../../core/domain/entities/preferences_entities.dart';
 import '../../core/domain/entities/workout_entities.dart';
 import '../../core/widgets/athletic_widgets.dart';
 import 'exercise_picker_sheet.dart';
+import 'plate_calculator_sheet.dart';
 
 class ActiveWorkoutScreen extends ConsumerWidget {
   const ActiveWorkoutScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen<PersonalRecordBannerEvent?>(
+      activeWorkoutControllerProvider.select((s) => s.lastPrEvent),
+      (previous, next) {
+        if (next == null || next.sequence == previous?.sequence) return;
+        final prLabels = next.records.map((r) => r.type.displayLabel).join(' · ');
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: AppColors.surfaceElevated,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(
+                  color: AppColors.accentAmber.withValues(alpha: 0.65),
+                ),
+              ),
+              duration: const Duration(seconds: 3),
+              content: Row(
+                children: [
+                  const Icon(
+                    Icons.emoji_events_rounded,
+                    color: AppColors.accentAmber,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'New PR · ${next.exerciseName}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.titleSmall.copyWith(
+                            color: AppColors.accentAmber,
+                          ),
+                        ),
+                        Text(
+                          '$prLabels (+${next.xpAwarded} XP)',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.metricSmall(
+                            color: AppColors.textPrimary,
+                          ).copyWith(fontSize: 11.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+      },
+    );
+
     final state = ref.watch(activeWorkoutControllerProvider);
     final controller = ref.read(activeWorkoutControllerProvider.notifier);
     final exercises = ref.watch(exercisesProvider).valueOrNull ?? const [];
     final prefs =
         ref.watch(userPreferencesProvider).valueOrNull ?? UserPreferences.defaults;
     final exerciseMap = {for (final e in exercises) e.id: e};
+    final supersetLabels = state.supersetLabels;
 
     final session = state.session;
     if (session == null) {
@@ -145,12 +205,31 @@ class ActiveWorkoutScreen extends ConsumerWidget {
                       final sets = state.setsForExercise(exId);
                       final prevSets =
                           state.previousSetsByExercise[exId] ?? const [];
+                      final rec = state.recommendationsByExercise[exId];
+                      final supersetLabel = supersetLabels[exId];
+                      final otherExercises = [
+                        for (final otherId in state.exerciseOrder)
+                          if (otherId != exId && exerciseMap[otherId] != null)
+                            exerciseMap[otherId]!,
+                      ];
+                      final initialPlateKg = sets
+                              .where((s) => !s.isCompleted && s.weightKg > 0)
+                              .map((s) => s.weightKg)
+                              .firstOrNull ??
+                          (rec != null && rec.suggestedWeightKg > 0
+                              ? rec.suggestedWeightKg
+                              : 60.0);
+
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 14),
                         child: _ExerciseLogCard(
                           exercise: ex,
                           sets: sets,
                           previousSets: prevSets,
+                          recommendation: rec,
+                          supersetLabel: supersetLabel,
+                          prsBySetId: state.sessionPrsBySetId,
+                          canLinkSuperset: otherExercises.isNotEmpty,
                           weightUnit: prefs.weightUnit,
                           onTogglePerArm: (val) =>
                               controller.toggleExercisePerArm(exId, val),
@@ -159,6 +238,32 @@ class ActiveWorkoutScreen extends ConsumerWidget {
                               controller.completeAllSetsForExercise(exId),
                           onRemoveExercise: () =>
                               controller.removeExercise(exId),
+                          onOpenPlateCalculator: () => showPlateCalculatorSheet(
+                            context,
+                            initialUnit: prefs.weightUnit,
+                            initialWeightKg: initialPlateKg,
+                            exerciseName: ex.name,
+                            onApplyWeightKg: (kg) => controller
+                                .applyWeightToNextIncompleteSet(exId, kg),
+                          ),
+                          onLinkSuperset: () => _showSupersetLinkSheet(
+                            context,
+                            sourceExercise: ex,
+                            candidates: otherExercises,
+                            supersetLabels: supersetLabels,
+                            onSelected: (targetId) =>
+                                controller.linkSuperset(exId, targetId),
+                          ),
+                          onUnlinkSuperset: supersetLabel == null
+                              ? null
+                              : () => controller.unlinkSuperset(exId),
+                          onApplyRecommendation: rec == null ||
+                                  rec.suggestedWeightKg <= 0
+                              ? null
+                              : () => controller.applyWeightToNextIncompleteSet(
+                                    exId,
+                                    rec.suggestedWeightKg,
+                                  ),
                           onUpdateSet: controller.updateSet,
                           onToggleComplete: controller.toggleSetCompleted,
                           onDeleteSet: controller.deleteSet,
@@ -389,6 +494,101 @@ class ActiveWorkoutScreen extends ConsumerWidget {
       ),
     );
     if (context.mounted) context.pop();
+  }
+
+  Future<void> _showSupersetLinkSheet(
+    BuildContext context, {
+    required Exercise sourceExercise,
+    required List<Exercise> candidates,
+    required Map<String, String> supersetLabels,
+    required ValueChanged<String> onSelected,
+  }) async {
+    final chosenId = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.surfaceBase,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Link superset', style: AppTypography.headlineMedium),
+            const SizedBox(height: 4),
+            Text(
+              'Pair ${sourceExercise.name} with another exercise for alternating sets and smart transition rest.',
+              style: AppTypography.bodySmall,
+            ),
+            const SizedBox(height: 14),
+            Flexible(
+              child: ListView.separated(
+                shrinkWrap: true,
+                itemCount: candidates.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                itemBuilder: (context, idx) {
+                  final candidate = candidates[idx];
+                  final label = supersetLabels[candidate.id];
+                  return ObsidianCard(
+                    color: AppColors.surfaceElevated,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    borderRadius: 14,
+                    onTap: () => Navigator.of(context).pop(candidate.id),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.link_rounded,
+                          size: 18,
+                          color: AppColors.accentViolet,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            candidate.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.titleSmall,
+                          ),
+                        ),
+                        if (label != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.accentViolet
+                                  .withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: AppColors.accentViolet
+                                    .withValues(alpha: 0.45),
+                              ),
+                            ),
+                            child: Text(
+                              label,
+                              style: AppTypography.metricSmall(
+                                color: AppColors.accentViolet,
+                              ).copyWith(fontSize: 11),
+                            ),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (chosenId != null) {
+      onSelected(chosenId);
+    }
   }
 }
 
@@ -633,22 +833,44 @@ class _ExerciseLogCard extends StatelessWidget {
     required this.onAddSet,
     required this.onCompleteAll,
     required this.onRemoveExercise,
+    required this.onOpenPlateCalculator,
+    required this.onLinkSuperset,
     required this.onUpdateSet,
     required this.onToggleComplete,
     required this.onDeleteSet,
+    this.recommendation,
+    this.supersetLabel,
+    this.prsBySetId = const {},
+    this.canLinkSuperset = false,
+    this.onUnlinkSuperset,
+    this.onApplyRecommendation,
   });
 
   final Exercise exercise;
   final List<LoggedSet> sets;
   final List<LoggedSet> previousSets;
+  final OverloadRecommendation? recommendation;
+  final String? supersetLabel;
+  final Map<String, List<PersonalRecord>> prsBySetId;
+  final bool canLinkSuperset;
   final WeightUnit weightUnit;
   final ValueChanged<bool> onTogglePerArm;
   final VoidCallback onAddSet;
   final VoidCallback onCompleteAll;
   final VoidCallback onRemoveExercise;
+  final VoidCallback onOpenPlateCalculator;
+  final VoidCallback onLinkSuperset;
+  final VoidCallback? onUnlinkSuperset;
+  final VoidCallback? onApplyRecommendation;
   final ValueChanged<LoggedSet> onUpdateSet;
   final ValueChanged<LoggedSet> onToggleComplete;
   final ValueChanged<String> onDeleteSet;
+
+  bool get _showPlateCalculator =>
+      exercise.equipment == EquipmentType.barbell ||
+      exercise.equipment == EquipmentType.ezBar ||
+      exercise.equipment == EquipmentType.smithMachine ||
+      !exercise.isBodyweight;
 
   @override
   Widget build(BuildContext context) {
@@ -684,7 +906,42 @@ class _ExerciseLogCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(exercise.name, style: AppTypography.titleMedium),
+                    Row(
+                      children: [
+                        if (supersetLabel != null) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 3,
+                            ),
+                            margin: const EdgeInsets.only(right: 7),
+                            decoration: BoxDecoration(
+                              color: AppColors.accentViolet
+                                  .withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: AppColors.accentViolet
+                                    .withValues(alpha: 0.5),
+                              ),
+                            ),
+                            child: Text(
+                              supersetLabel!,
+                              style: AppTypography.metricSmall(
+                                color: AppColors.accentViolet,
+                              ).copyWith(fontSize: 10.5),
+                            ),
+                          ),
+                        ],
+                        Expanded(
+                          child: Text(
+                            exercise.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.titleMedium,
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 5,
@@ -742,6 +999,19 @@ class _ExerciseLogCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (_showPlateCalculator)
+                IconButton(
+                  tooltip: 'Plate calculator',
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.all(6),
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  onPressed: onOpenPlateCalculator,
+                  icon: const Icon(
+                    Icons.calculate_outlined,
+                    size: 19,
+                    color: AppColors.accentCyan,
+                  ),
+                ),
               PopupMenuButton<String>(
                 icon: const Icon(
                   Icons.more_horiz_rounded,
@@ -749,6 +1019,9 @@ class _ExerciseLogCard extends StatelessWidget {
                 ),
                 onSelected: (v) {
                   if (v == 'perArm') onTogglePerArm(!isPerArm);
+                  if (v == 'plates') onOpenPlateCalculator();
+                  if (v == 'linkSuperset') onLinkSuperset();
+                  if (v == 'unlinkSuperset') onUnlinkSuperset?.call();
                   if (v == 'remove') onRemoveExercise();
                 },
                 itemBuilder: (context) => [
@@ -760,6 +1033,21 @@ class _ExerciseLogCard extends StatelessWidget {
                           : 'Switch to per-arm load',
                     ),
                   ),
+                  if (_showPlateCalculator)
+                    const PopupMenuItem(
+                      value: 'plates',
+                      child: Text('Plate calculator'),
+                    ),
+                  if (canLinkSuperset)
+                    const PopupMenuItem(
+                      value: 'linkSuperset',
+                      child: Text('Link as superset'),
+                    ),
+                  if (onUnlinkSuperset != null)
+                    const PopupMenuItem(
+                      value: 'unlinkSuperset',
+                      child: Text('Unlink superset'),
+                    ),
                   const PopupMenuItem(
                     value: 'remove',
                     child: Text(
@@ -771,6 +1059,14 @@ class _ExerciseLogCard extends StatelessWidget {
               ),
             ],
           ),
+          if (recommendation != null) ...[
+            const SizedBox(height: 8),
+            _OverloadChip(
+              recommendation: recommendation!,
+              weightUnit: weightUnit,
+              onApply: onApplyRecommendation,
+            ),
+          ],
           const SizedBox(height: 8),
           Row(
             children: [
@@ -877,6 +1173,7 @@ class _ExerciseLogCard extends StatelessWidget {
                 index: idx + 1,
                 set: set,
                 weightUnit: weightUnit,
+                prs: prsBySetId[set.id] ?? const [],
                 onUpdate: onUpdateSet,
                 onToggleComplete: () => onToggleComplete(set),
               ),
@@ -928,6 +1225,84 @@ class _ExerciseLogCard extends StatelessWidget {
   }
 }
 
+class _OverloadChip extends StatelessWidget {
+  const _OverloadChip({
+    required this.recommendation,
+    required this.weightUnit,
+    this.onApply,
+  });
+
+  final OverloadRecommendation recommendation;
+  final WeightUnit weightUnit;
+  final VoidCallback? onApply;
+
+  @override
+  Widget build(BuildContext context) {
+    final (color, icon, label) = switch (recommendation.action) {
+      OverloadAction.increaseLoad => (
+          AppColors.accentEmerald,
+          Icons.trending_up_rounded,
+          'Target: ${UnitConverter.formatWeight(recommendation.suggestedWeightKg, weightUnit)} × ${recommendation.suggestedRepsMin}',
+        ),
+      OverloadAction.addReps => (
+          AppColors.accentCyan,
+          Icons.add_task_rounded,
+          'Add reps: ${UnitConverter.formatWeight(recommendation.suggestedWeightKg, weightUnit)} × ${recommendation.suggestedRepsMin}–${recommendation.suggestedRepsMax}',
+        ),
+      OverloadAction.holdConsolidate => (
+          AppColors.accentAmber,
+          Icons.pause_circle_outline_rounded,
+          'Hold: ${UnitConverter.formatWeight(recommendation.suggestedWeightKg, weightUnit)} × ${recommendation.suggestedRepsMin}–${recommendation.suggestedRepsMax}',
+        ),
+      OverloadAction.startFresh => (
+          AppColors.textSecondary,
+          Icons.auto_graph_rounded,
+          'Target: ${recommendation.suggestedRepsMin}–${recommendation.suggestedRepsMax} reps @ RPE 7–8',
+        ),
+    };
+
+    return InkWell(
+      onTap: onApply,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: color.withValues(alpha: 0.35)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 15, color: color),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.metricSmall(color: color)
+                    .copyWith(fontSize: 11.5),
+              ),
+            ),
+            if (onApply != null) ...[
+              const SizedBox(width: 6),
+              Text(
+                'Apply',
+                style: AppTypography.labelSmall.copyWith(
+                  color: color,
+                  fontSize: 10.5,
+                  letterSpacing: 0,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _SetRow extends StatefulWidget {
   const _SetRow({
     required this.index,
@@ -935,11 +1310,13 @@ class _SetRow extends StatefulWidget {
     required this.weightUnit,
     required this.onUpdate,
     required this.onToggleComplete,
+    this.prs = const [],
   });
 
   final int index;
   final LoggedSet set;
   final WeightUnit weightUnit;
+  final List<PersonalRecord> prs;
   final ValueChanged<LoggedSet> onUpdate;
   final VoidCallback onToggleComplete;
 
@@ -1086,12 +1463,17 @@ class _SetRowState extends State<_SetRow> {
             : AppColors.surfaceElevated.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: completed
-              ? AppColors.accentEmerald.withValues(alpha: 0.35)
-              : AppColors.borderSubtle.withValues(alpha: 0.65),
+          color: widget.prs.isNotEmpty
+              ? AppColors.accentAmber.withValues(alpha: 0.65)
+              : completed
+                  ? AppColors.accentEmerald.withValues(alpha: 0.35)
+                  : AppColors.borderSubtle.withValues(alpha: 0.65),
         ),
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
         children: [
           InkWell(
             onTap: _cycleSetType,
@@ -1225,6 +1607,42 @@ class _SetRowState extends State<_SetRow> {
               ),
             ),
           ),
+            ],
+          ),
+          if (widget.prs.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.emoji_events_rounded,
+                    size: 12,
+                    color: AppColors.accentAmber,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Wrap(
+                      spacing: 4,
+                      runSpacing: 2,
+                      children: widget.prs
+                          .map(
+                            (pr) => Text(
+                              pr.type.displayLabel,
+                              style: AppTypography.labelSmall.copyWith(
+                                color: AppColors.accentAmber,
+                                fontSize: 10,
+                                letterSpacing: 0.1,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -1302,6 +1720,17 @@ class _FinishSummaryDialog extends StatelessWidget {
                 ],
               ),
             ),
+            if (summary.prCount > 0) ...[
+              const SizedBox(height: 10),
+              MetricPill(
+                icon: Icons.emoji_events_rounded,
+                value: '${summary.prCount}',
+                label: summary.prCount == 1
+                    ? 'Personal record'
+                    : 'Personal records',
+                accentColor: AppColors.accentAmber,
+              ),
+            ],
             if (summary.zeroGapBonusAwarded) ...[
               const SizedBox(height: 10),
               const MetricPill(
