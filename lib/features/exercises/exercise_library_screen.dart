@@ -241,7 +241,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                       return ObsidianCard(
                         padding: const EdgeInsets.all(14),
                         borderRadius: 14,
-                        onTap: () => _showExerciseDetails(context, ex),
+                        onTap: () => context.push('/exercises/${ex.id}'),
                         child: Row(
                           children: [
                             Expanded(
@@ -308,6 +308,12 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                                 ),
                               ),
                             ),
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.chevron_right_rounded,
+                              color: AppColors.textMuted,
+                              size: 18,
+                            ),
                           ],
                         ),
                       );
@@ -316,129 +322,6 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  void _showExerciseDetails(BuildContext context, Exercise ex) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceBase,
-      builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(ex.name, style: AppTypography.headlineLarge),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  MetricPill(
-                    label: 'Equipment',
-                    value: _equipmentLabel(ex.equipment),
-                    accentColor: AppColors.accentCyan,
-                  ),
-                  MetricPill(
-                    label: 'Pattern',
-                    value: _patternLabel(ex.movementPattern),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text('Primary muscles (1.0×)', style: AppTypography.titleSmall),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: ex.primaryWeights
-                    .map(
-                      (w) => Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color:
-                              AppColors.accentEmerald.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color:
-                                AppColors.accentEmerald.withValues(alpha: 0.45),
-                          ),
-                        ),
-                        child: Text(
-                          '${AnatomyIds.subMuscleDisplayNames[w.subMuscleId] ?? w.subMuscleId} · ${w.weightFactor.toStringAsFixed(1)}×',
-                          style: AppTypography.labelSmall.copyWith(
-                            color: AppColors.accentEmerald,
-                            letterSpacing: 0.1,
-                          ),
-                        ),
-                      ),
-                    )
-                    .toList(),
-              ),
-              if (ex.secondaryWeights.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                Text(
-                  'Secondary synergists (0.5×)',
-                  style: AppTypography.titleSmall,
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: ex.secondaryWeights
-                      .map(
-                        (w) => Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceElevated,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: AppColors.borderSubtle),
-                          ),
-                          child: Text(
-                            '${AnatomyIds.subMuscleDisplayNames[w.subMuscleId] ?? w.subMuscleId} · ${w.weightFactor.toStringAsFixed(1)}×',
-                            style: AppTypography.labelSmall.copyWith(
-                              color: AppColors.textSecondary,
-                              letterSpacing: 0.1,
-                            ),
-                          ),
-                        ),
-                      )
-                      .toList(),
-                ),
-              ],
-              if (ex.instructions.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Text('Form cues', style: AppTypography.titleSmall),
-                const SizedBox(height: 4),
-                Text(ex.instructions, style: AppTypography.bodyMedium),
-              ],
-              const SizedBox(height: 20),
-              GradientAccentButton(
-                label: 'Quick log this exercise',
-                icon: Icons.play_arrow_rounded,
-                onPressed: () async {
-                  Navigator.of(context).pop();
-                  await ref
-                      .read(activeWorkoutControllerProvider.notifier)
-                      .startWithExercise(ex);
-                  if (mounted) {
-                    await this.context.push('/workout/active');
-                  }
-                },
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 

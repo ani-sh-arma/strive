@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../core/domain/entities/anatomy_entities.dart';
 import '../core/domain/entities/preferences_entities.dart';
 import '../features/body_map/body_map_view.dart';
+import '../features/exercises/exercise_detail_screen.dart';
 import '../features/exercises/exercise_library_screen.dart';
 import '../features/gamification/audit_screen.dart';
 import '../features/gamification/profile_screen.dart';
@@ -110,6 +111,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             initialSubMuscleId: subMuscleId,
           );
         },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/exercises/:id',
+        builder: (context, state) => ExerciseDetailScreen(
+          exerciseId: state.pathParameters['id']!,
+        ),
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,

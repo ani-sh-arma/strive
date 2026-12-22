@@ -11,8 +11,12 @@ import '../../core/domain/anatomy_ids.dart';
 import '../../core/domain/engines/unit_converter.dart';
 import '../../core/domain/entities/analytics_entities.dart';
 import '../../core/domain/entities/preferences_entities.dart';
+import '../../core/domain/entities/strength_analytics_entities.dart';
 import '../../core/domain/entities/workout_entities.dart';
 import '../../core/widgets/athletic_widgets.dart';
+import 'analytics_providers.dart';
+import 'widgets/consistency_heatmap_card.dart';
+import 'widgets/weekly_volume_trend_chart.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -25,6 +29,10 @@ class ProfileScreen extends ConsumerWidget {
     final sessions = ref.watch(sessionsProvider).valueOrNull ?? const [];
     final prefs =
         ref.watch(userPreferencesProvider).valueOrNull ?? UserPreferences.defaults;
+    final deloadAlerts = ref.watch(deloadAlertsProvider);
+    final selectedWeeks = ref.watch(selectedVolumeWeeksProvider);
+    final weeklyBuckets = ref.watch(weeklyVolumeBucketsProvider(selectedWeeks));
+    final consistencyHeatmap = ref.watch(consistencyHeatmapProvider);
 
     final completedSessions = sessions
         .where((s) => !s.isActive)
@@ -59,6 +67,10 @@ class ProfileScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             _RankProgressionCard(rank: rank),
+            if (deloadAlerts.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              _DeloadAlertsBanner(alerts: deloadAlerts),
+            ],
             const SizedBox(height: 22),
             const SectionHeader(
               title: 'Weekly volume distribution',
@@ -113,6 +125,27 @@ class ProfileScreen extends ConsumerWidget {
                   }).toList(),
                 ),
               ),
+            const SizedBox(height: 22),
+            const SectionHeader(
+              title: 'Weekly training trend',
+              subtitle: 'Sets and tonnage across Monday-anchored weeks',
+            ),
+            const SizedBox(height: 10),
+            WeeklyVolumeTrendChart(
+              buckets: weeklyBuckets,
+              selectedWeeks: selectedWeeks,
+              onWeeksChanged: (weeks) {
+                ref.read(selectedVolumeWeeksProvider.notifier).state = weeks;
+              },
+              weightUnit: prefs.weightUnit,
+            ),
+            const SizedBox(height: 22),
+            const SectionHeader(
+              title: '12-week consistency',
+              subtitle: 'Daily working sets logged',
+            ),
+            const SizedBox(height: 10),
+            ConsistencyHeatmapCard(heatmap: consistencyHeatmap),
             const SizedBox(height: 22),
             SectionHeader(
               title: 'Workout history',
@@ -183,6 +216,126 @@ class ProfileScreen extends ConsumerWidget {
         XpEventType.auditCompleted => Icons.fact_check_rounded,
         XpEventType.manual => Icons.star_rounded,
       };
+}
+
+class _DeloadAlertsBanner extends StatelessWidget {
+  const _DeloadAlertsBanner({required this.alerts});
+
+  final List<DeloadAlert> alerts;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = alerts.first;
+    final extraAlerts = alerts.skip(1).take(1).toList(growable: false);
+    final hiddenCount = alerts.length - 1 - extraAlerts.length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _DeloadAlertCard(alert: primary),
+        for (final extra in extraAlerts) ...[
+          const SizedBox(height: 8),
+          _DeloadAlertCard(alert: extra, compact: true),
+        ],
+        if (hiddenCount > 0) ...[
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Text(
+              '+$hiddenCount more plateau ${hiddenCount == 1 ? 'alert' : 'alerts'} active',
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _DeloadAlertCard extends StatelessWidget {
+  const _DeloadAlertCard({
+    required this.alert,
+    this.compact = false,
+  });
+
+  final DeloadAlert alert;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final isFatigue = alert.reason == DeloadReason.fatigue;
+    final accent = isFatigue ? AppColors.accentCoral : AppColors.accentAmber;
+    final icon = isFatigue
+        ? Icons.battery_alert_rounded
+        : Icons.trending_flat_rounded;
+    final canOpenExercise = !isFatigue && alert.exerciseId != null;
+
+    return ObsidianCard(
+      padding: EdgeInsets.all(compact ? 12 : 14),
+      borderRadius: 16,
+      color: AppColors.surfaceBase,
+      borderColor: accent.withValues(alpha: 0.48),
+      onTap: canOpenExercise
+          ? () => context.push('/exercises/${alert.exerciseId}')
+          : null,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: accent.withValues(alpha: 0.35)),
+            ),
+            child: Icon(icon, color: accent, size: 18),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        alert.title,
+                        style: AppTypography.titleSmall.copyWith(color: accent),
+                      ),
+                    ),
+                    if (canOpenExercise)
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: AppColors.textMuted,
+                        size: 18,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  alert.description,
+                  style: AppTypography.tabular(AppTypography.bodySmall)
+                      .copyWith(color: AppColors.textSecondary),
+                ),
+                if (!compact) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    alert.recommendation,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _RankProgressionCard extends StatelessWidget {
