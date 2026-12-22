@@ -37,4 +37,10 @@ abstract interface class WorkoutRepository {
   Future<void> deleteRoutine(String routineId);
 
   Future<List<LoggedSet>> getLastLoggedSetsForExercise(String exerciseId);
+
+  /// Returns completed logged sets for [exerciseId] ordered newest first.
+  Future<List<LoggedSet>> getCompletedSetsForExercise(
+    String exerciseId, {
+    int limit = 200,
+  });
 }

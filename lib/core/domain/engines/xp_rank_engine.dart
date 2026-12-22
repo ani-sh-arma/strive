@@ -11,6 +11,7 @@ class XpRankEngine {
   static const int baseWorkingSetXp = 15;
   static const int baseWorkoutCompleteXp = 60;
   static const int basePrBonusXp = 100;
+  static const int perSetPrBonusXp = 25;
   static const int baseZeroGapBonusXp = 250;
 
   /// Calculates streak boost percentage: `+5%` per consecutive active week,
@@ -51,6 +52,12 @@ class XpRankEngine {
         session.completedWorkingSetCount > 0 ? baseWorkoutCompleteXp : 0;
     final prXp = prCount * basePrBonusXp;
     return setXp + _applyBoost(completion + prXp, streakWeeks);
+  }
+
+  /// XP bonus for breaking one or more personal records inside a session.
+  int calculatePrBonusXp({int prCount = 1, int streakWeeks = 0}) {
+    if (prCount <= 0) return 0;
+    return _applyBoost(prCount * perSetPrBonusXp, streakWeeks);
   }
 
   /// XP bonus for achieving zero 0-set sub-muscle blind spots across a week.

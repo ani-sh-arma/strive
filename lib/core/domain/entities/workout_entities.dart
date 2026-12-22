@@ -26,6 +26,7 @@ class LoggedSet {
     this.isCompleted = false,
     this.completedAt,
     this.notes,
+    this.supersetGroupId,
   });
 
   final String id;
@@ -46,6 +47,9 @@ class LoggedSet {
   final bool isCompleted;
   final DateTime? completedAt;
   final String? notes;
+
+  /// Optional identifier grouping paired/alternating superset exercises.
+  final String? supersetGroupId;
 
   /// Total volume load in kg (`weightKg * reps * (isPerArm ? 2 : 1)`).
   double get volumeLoadKg => weightKg * reps * (isPerArm ? 2.0 : 1.0);
@@ -69,6 +73,8 @@ class LoggedSet {
     bool clearCompletedAt = false,
     String? notes,
     bool clearNotes = false,
+    String? supersetGroupId,
+    bool clearSupersetGroupId = false,
   }) {
     return LoggedSet(
       id: id ?? this.id,
@@ -84,6 +90,9 @@ class LoggedSet {
       completedAt:
           clearCompletedAt ? null : (completedAt ?? this.completedAt),
       notes: clearNotes ? null : (notes ?? this.notes),
+      supersetGroupId: clearSupersetGroupId
+          ? null
+          : (supersetGroupId ?? this.supersetGroupId),
     );
   }
 
@@ -103,7 +112,8 @@ class LoggedSet {
           isPerArm == other.isPerArm &&
           isCompleted == other.isCompleted &&
           completedAt == other.completedAt &&
-          notes == other.notes;
+          notes == other.notes &&
+          supersetGroupId == other.supersetGroupId;
 
   @override
   int get hashCode => Object.hash(
@@ -119,6 +129,7 @@ class LoggedSet {
         isCompleted,
         completedAt,
         notes,
+        supersetGroupId,
       );
 }
 
@@ -216,6 +227,7 @@ class RoutineExercise {
     this.restSeconds = 90,
     this.targetRpe,
     this.notes,
+    this.supersetGroupId,
   });
 
   final String exerciseId;
@@ -226,6 +238,9 @@ class RoutineExercise {
   final int restSeconds;
   final double? targetRpe;
   final String? notes;
+
+  /// Optional identifier grouping paired/alternating superset exercises.
+  final String? supersetGroupId;
 
   RoutineExercise copyWith({
     String? exerciseId,
@@ -238,6 +253,8 @@ class RoutineExercise {
     bool clearTargetRpe = false,
     String? notes,
     bool clearNotes = false,
+    String? supersetGroupId,
+    bool clearSupersetGroupId = false,
   }) {
     return RoutineExercise(
       exerciseId: exerciseId ?? this.exerciseId,
@@ -248,6 +265,9 @@ class RoutineExercise {
       restSeconds: restSeconds ?? this.restSeconds,
       targetRpe: clearTargetRpe ? null : (targetRpe ?? this.targetRpe),
       notes: clearNotes ? null : (notes ?? this.notes),
+      supersetGroupId: clearSupersetGroupId
+          ? null
+          : (supersetGroupId ?? this.supersetGroupId),
     );
   }
 
@@ -263,7 +283,8 @@ class RoutineExercise {
           targetRepsMax == other.targetRepsMax &&
           restSeconds == other.restSeconds &&
           targetRpe == other.targetRpe &&
-          notes == other.notes;
+          notes == other.notes &&
+          supersetGroupId == other.supersetGroupId;
 
   @override
   int get hashCode => Object.hash(
@@ -275,6 +296,7 @@ class RoutineExercise {
         restSeconds,
         targetRpe,
         notes,
+        supersetGroupId,
       );
 }
 
