@@ -346,21 +346,17 @@ Conversion and formatting happen **strictly at the UI boundary** via `UnitConver
 
 ## 8. Current Implementation Status & Phased Roadmap
 
-### Current Implementation Status (Phase 1 Complete)
-Phase 1 MVP is implemented and verified end-to-end with zero architecture violations:
-- **Domain & Engines (`lib/core/domain/`):** Canonical 11-group / 28-sub-muscle taxonomy, immutable entities, and 6 deterministic pure Dart engines (`MuscleVolumeEngine`, `RecoveryEngine`, `ImbalanceAnalyzer`, `MuscleAuditEngine`, `XpRankEngine`, `UnitConverter`).
-- **Offline Data Layer (`lib/core/data/`):** Drift/SQLite + SharedPreferences adapters implementing all 5 repository contracts, bundled via `DataLayerBundle.openLocal()` / `openInMemory()`, with idempotent seeding of **11 muscle groups**, **28 sub-muscles**, **129 curated exercises**, and **3 starter routines**, plus portable JSON backup export/import.
-- **3D/2D Heatmap (`lib/features/body_map/` & `body3d_src/`):** Self-contained offline Three.js WebGL viewer (`assets/body3d/body_viewer.html`, ~515 KB) with `MuscleChannel` JS bridge, volume/recovery modes, camera presets, automatic native 2D canvas fallback, and tap-to-inspect `MuscleInspectorSheet`.
-- **App Shell & Screens (`lib/app/` & `lib/features/`):** 5-tab `StatefulShellRoute` (`Today`, `Body Map`, `Train`, `Audit`, `Profile`), pushed `ActiveWorkoutScreen` (set logging, RPE picker, per-arm toggle, rest timer, XP finish dialog), `RoutineBuilderScreen`, `ExerciseLibraryScreen`, and `SettingsScreen`.
-- **Verification:** End-to-end widget tests (`test/widget_test.dart`), BodyMap widget tests, data layer integration tests, and pure engine unit tests all passing with zero forbidden imports outside `lib/core/data/` and `lib/main.dart`.
+### Current Implementation Status (Phase 1 & Phase 2 Complete)
+Phase 1 MVP and all four Phase 2 workstreams (2A–2D) are implemented and verified end-to-end with zero architecture violations:
+- **Domain & Engines (`lib/core/domain/`):** Canonical 11-group / 28-sub-muscle taxonomy, immutable entities, and 11 deterministic pure Dart engines (`MuscleVolumeEngine`, `RecoveryEngine`, `ImbalanceAnalyzer`, `MuscleAuditEngine`, `XpRankEngine`, `UnitConverter`, `OverloadCoachEngine`, `RoutineSimulatorEngine`, `MuscleMasteryEngine`, `StrengthAnalyticsEngine`, `DeloadDetectorEngine`) plus `ProgramTemplatesCatalog` (4 multi-day splits).
+- **Offline Data Layer (`lib/core/data/`):** Drift/SQLite (`schemaVersion = 2` with v1→v2 `supersetGroupId` migration) + SharedPreferences adapters implementing all 5 repository contracts, bundled via `DataLayerBundle.openLocal()` / `openInMemory()`, with idempotent seeding of **11 muscle groups**, **28 sub-muscles**, **129 curated exercises**, and **3 starter routines**, plus backward-compatible v2 JSON backup export/import (`'strive'` and legacy `'myoforge'`).
+- **3D/2D Heatmap (`lib/features/body_map/` & `body3d_src/`):** Self-contained offline Three.js WebGL viewer (`assets/body3d/body_viewer.html`, ~519 KB) with `MuscleChannel` JS bridge, volume/recovery modes, camera presets, **Male/Female athletic silhouette presets**, **muscle-group isolation spotlight**, **3D pulsing blind-spot markers**, automatic native 2D canvas parity fallback, and tap-to-inspect `MuscleInspectorSheet` with **Per-Muscle Mastery (`Lvl 1–50`)**.
+- **Workout Coaching & Routine Simulation (`lib/features/workout/`):** `ActiveWorkoutScreen` with live double-progression overload targets, 4-type PR detection (`weight`, `reps`, `volume`, `e1rm`) with deduplicated `+25 XP` bonuses, `PlateCalculatorSheet` (`kg`/`lb` + bar weight + remainder warning), and `A1`/`A2` superset grouping with smart alternating rest; `RoutineBuilderScreen` with live `RoutineBalanceSimulatorCard` and 1-tap **Auto-Fix Gaps**; `ProgramLibrarySheet` cloning 4-day Upper/Lower, 6-day PPL, 3-day Full Body, and 4-day Torso/Limbs splits.
+- **Strength Analytics & Deload Detection (`lib/features/exercises/` & `lib/features/gamification/`):** `ExerciseDetailScreen` (`/exercises/:id`) with `fl_chart` Epley e1RM progression curves and top-set history, `WeeklyVolumeTrendChart` (`4w`/`8w`/`12w`), 12-week GitHub-style `ConsistencyHeatmapCard`, and prioritized `DeloadDetectorEngine` banners (3-week e1RM plateaus and systemic RPE ≥ 9.5 + low-recovery fatigue).
+- **Verification:** `flutter analyze` = **0 issues**, **89/89** passing tests across pure engines, Drift v1→v2 migration & backup tests, BodyMap/workout/analytics `390×844` widget tests, and E2E integration tests, with zero forbidden imports outside `lib/core/data/` and `lib/main.dart`.
 
-**Where to Start Phase 2:**
-> **Full Agent-Ready Blueprint:** Read **[phase2_handoff.md](phase2_handoff.md)** first. It contains exact codebase maps, JS bridge contracts, Drift v1→v2 migration specs, parallel-agent workstreams (2A–2D), disjoint file ownership matrices, and Phase 3–4 interface blueprints.
-
-1. **Workstream 2A:** Progressive Overload Coach (`OverloadCoachEngine`), PR detection, `PlateCalculatorSheet`, and superset grouping (`supersetGroupId` Drift v2 migration).
-2. **Workstream 2B:** Live Routine Balance Simulator, 1-tap "Auto-Fix Gaps", and expanded split templates (4-day Upper/Lower, 6-day PPL, 3-day Full Body, Torso/Limbs).
-3. **Workstream 2C:** 3D sculpted anatomy upgrades (Male/Female athletic presets, muscle-group isolation spotlight, 3D blind-spot markers) and Per-Muscle Mastery Levels (`Lvl 1–50`).
-4. **Workstream 2D:** Per-exercise e1RM & volume trend charts (`fl_chart`), consistency calendar heatmap, and `DeloadDetectorEngine`.
+**Where to Start Phase 3:**
+> See Section 5 of **[phase2_handoff.md](phase2_handoff.md)** for the Phase 3 & 4 pre-flight interface blueprint (`NutritionRepository`, `BodyMetricsRepository`, `CardioRepository`, `HealthSyncService`, `MobilityEngine`, and `CloudSyncAdapter`).
 
 ### Phase 1 — Core MVP (Completed)
 - Project foundation, OLED theme, modular domain layer, pure Dart engines.
@@ -371,10 +367,11 @@ Phase 1 MVP is implemented and verified end-to-end with zero architecture violat
 - Muscle imbalance insights & XP / Rank tier progression with streak boost.
 - Full unit preferences & JSON offline backup/restore.
 
-### Phase 2 — Adaptive Overload & History Depth
-- Double-progression coaching cards inside active workout logger.
-- Per-exercise e1RM charts, volume progression curves, and mesocycle blocks (MEV / MAV / MRV customization).
-- Automatic deload week recommendations based on fatigue trends.
+### Phase 2 — Adaptive Overload, 3D Upgrades & Analytics Depth (Completed)
+- **2A:** Double-progression `OverloadCoachEngine`, 4-type live PR detection + XP bonus, `PlateCalculatorSheet` (`kg`/`lb`), and `A1`/`A2` supersets backed by Drift `v1 → v2` migration & `JsonBackupRepository` v2.
+- **2B:** Live `RoutineSimulatorEngine`, `RoutineBalanceSimulatorCard` with 1-tap **Auto-Fix Gaps**, and `ProgramLibrarySheet` (4-day Upper/Lower, 6-day PPL, 3-day Full Body, 4-day Torso/Limbs).
+- **2C:** 3D/2D **Male/Female** athletic presets, muscle-group isolation spotlight, pulsing 3D blind-spot markers, and RPG-style **Per-Muscle Mastery (`Lvl 1–50`)** inside `MuscleInspectorSheet`.
+- **2D:** `ExerciseDetailScreen` (`/exercises/:id`) with `fl_chart` e1RM curves, `WeeklyVolumeTrendChart`, 12-week `ConsistencyHeatmapCard`, and `DeloadDetectorEngine` plateau/fatigue alerts.
 
 ### Phase 3 — Cardio, Health Sync & Body Composition
 - Cardio / Zone 2 / HIIT / steps logging with HealthKit & Health Connect adapters.
