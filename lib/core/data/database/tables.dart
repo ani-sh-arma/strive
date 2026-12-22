@@ -109,6 +109,7 @@ class RoutineExercisesTable extends Table {
   IntColumn get restSeconds => integer().withDefault(const Constant(90))();
   RealColumn get targetRpe => real().nullable()();
   TextColumn get notes => text().nullable()();
+  TextColumn get supersetGroupId => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {routineId, orderIndex};
@@ -155,6 +156,7 @@ class LoggedSetsTable extends Table {
   BoolColumn get isCompleted => boolean().withDefault(const Constant(false))();
   IntColumn get completedAtMs => integer().nullable()();
   TextColumn get notes => text().nullable()();
+  TextColumn get supersetGroupId => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

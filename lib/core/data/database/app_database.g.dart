@@ -2443,6 +2443,17 @@ class $RoutineExercisesTableTable extends RoutineExercisesTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _supersetGroupIdMeta = const VerificationMeta(
+    'supersetGroupId',
+  );
+  @override
+  late final GeneratedColumn<String> supersetGroupId = GeneratedColumn<String>(
+    'superset_group_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     routineId,
@@ -2454,6 +2465,7 @@ class $RoutineExercisesTableTable extends RoutineExercisesTable
     restSeconds,
     targetRpe,
     notes,
+    supersetGroupId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2536,6 +2548,15 @@ class $RoutineExercisesTableTable extends RoutineExercisesTable
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('superset_group_id')) {
+      context.handle(
+        _supersetGroupIdMeta,
+        supersetGroupId.isAcceptableOrUnknown(
+          data['superset_group_id']!,
+          _supersetGroupIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2581,6 +2602,10 @@ class $RoutineExercisesTableTable extends RoutineExercisesTable
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       ),
+      supersetGroupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}superset_group_id'],
+      ),
     );
   }
 
@@ -2601,6 +2626,7 @@ class RoutineExerciseRow extends DataClass
   final int restSeconds;
   final double? targetRpe;
   final String? notes;
+  final String? supersetGroupId;
   const RoutineExerciseRow({
     required this.routineId,
     required this.exerciseId,
@@ -2611,6 +2637,7 @@ class RoutineExerciseRow extends DataClass
     required this.restSeconds,
     this.targetRpe,
     this.notes,
+    this.supersetGroupId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2627,6 +2654,9 @@ class RoutineExerciseRow extends DataClass
     }
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
+    }
+    if (!nullToAbsent || supersetGroupId != null) {
+      map['superset_group_id'] = Variable<String>(supersetGroupId);
     }
     return map;
   }
@@ -2646,6 +2676,9 @@ class RoutineExerciseRow extends DataClass
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
+      supersetGroupId: supersetGroupId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(supersetGroupId),
     );
   }
 
@@ -2664,6 +2697,7 @@ class RoutineExerciseRow extends DataClass
       restSeconds: serializer.fromJson<int>(json['restSeconds']),
       targetRpe: serializer.fromJson<double?>(json['targetRpe']),
       notes: serializer.fromJson<String?>(json['notes']),
+      supersetGroupId: serializer.fromJson<String?>(json['supersetGroupId']),
     );
   }
   @override
@@ -2679,6 +2713,7 @@ class RoutineExerciseRow extends DataClass
       'restSeconds': serializer.toJson<int>(restSeconds),
       'targetRpe': serializer.toJson<double?>(targetRpe),
       'notes': serializer.toJson<String?>(notes),
+      'supersetGroupId': serializer.toJson<String?>(supersetGroupId),
     };
   }
 
@@ -2692,6 +2727,7 @@ class RoutineExerciseRow extends DataClass
     int? restSeconds,
     Value<double?> targetRpe = const Value.absent(),
     Value<String?> notes = const Value.absent(),
+    Value<String?> supersetGroupId = const Value.absent(),
   }) => RoutineExerciseRow(
     routineId: routineId ?? this.routineId,
     exerciseId: exerciseId ?? this.exerciseId,
@@ -2702,6 +2738,9 @@ class RoutineExerciseRow extends DataClass
     restSeconds: restSeconds ?? this.restSeconds,
     targetRpe: targetRpe.present ? targetRpe.value : this.targetRpe,
     notes: notes.present ? notes.value : this.notes,
+    supersetGroupId: supersetGroupId.present
+        ? supersetGroupId.value
+        : this.supersetGroupId,
   );
   RoutineExerciseRow copyWithCompanion(RoutineExercisesTableCompanion data) {
     return RoutineExerciseRow(
@@ -2726,6 +2765,9 @@ class RoutineExerciseRow extends DataClass
           : this.restSeconds,
       targetRpe: data.targetRpe.present ? data.targetRpe.value : this.targetRpe,
       notes: data.notes.present ? data.notes.value : this.notes,
+      supersetGroupId: data.supersetGroupId.present
+          ? data.supersetGroupId.value
+          : this.supersetGroupId,
     );
   }
 
@@ -2740,7 +2782,8 @@ class RoutineExerciseRow extends DataClass
           ..write('targetRepsMax: $targetRepsMax, ')
           ..write('restSeconds: $restSeconds, ')
           ..write('targetRpe: $targetRpe, ')
-          ..write('notes: $notes')
+          ..write('notes: $notes, ')
+          ..write('supersetGroupId: $supersetGroupId')
           ..write(')'))
         .toString();
   }
@@ -2756,6 +2799,7 @@ class RoutineExerciseRow extends DataClass
     restSeconds,
     targetRpe,
     notes,
+    supersetGroupId,
   );
   @override
   bool operator ==(Object other) =>
@@ -2769,7 +2813,8 @@ class RoutineExerciseRow extends DataClass
           other.targetRepsMax == this.targetRepsMax &&
           other.restSeconds == this.restSeconds &&
           other.targetRpe == this.targetRpe &&
-          other.notes == this.notes);
+          other.notes == this.notes &&
+          other.supersetGroupId == this.supersetGroupId);
 }
 
 class RoutineExercisesTableCompanion
@@ -2783,6 +2828,7 @@ class RoutineExercisesTableCompanion
   final Value<int> restSeconds;
   final Value<double?> targetRpe;
   final Value<String?> notes;
+  final Value<String?> supersetGroupId;
   final Value<int> rowid;
   const RoutineExercisesTableCompanion({
     this.routineId = const Value.absent(),
@@ -2794,6 +2840,7 @@ class RoutineExercisesTableCompanion
     this.restSeconds = const Value.absent(),
     this.targetRpe = const Value.absent(),
     this.notes = const Value.absent(),
+    this.supersetGroupId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RoutineExercisesTableCompanion.insert({
@@ -2806,6 +2853,7 @@ class RoutineExercisesTableCompanion
     this.restSeconds = const Value.absent(),
     this.targetRpe = const Value.absent(),
     this.notes = const Value.absent(),
+    this.supersetGroupId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : routineId = Value(routineId),
        exerciseId = Value(exerciseId),
@@ -2820,6 +2868,7 @@ class RoutineExercisesTableCompanion
     Expression<int>? restSeconds,
     Expression<double>? targetRpe,
     Expression<String>? notes,
+    Expression<String>? supersetGroupId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2832,6 +2881,7 @@ class RoutineExercisesTableCompanion
       if (restSeconds != null) 'rest_seconds': restSeconds,
       if (targetRpe != null) 'target_rpe': targetRpe,
       if (notes != null) 'notes': notes,
+      if (supersetGroupId != null) 'superset_group_id': supersetGroupId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2846,6 +2896,7 @@ class RoutineExercisesTableCompanion
     Value<int>? restSeconds,
     Value<double?>? targetRpe,
     Value<String?>? notes,
+    Value<String?>? supersetGroupId,
     Value<int>? rowid,
   }) {
     return RoutineExercisesTableCompanion(
@@ -2858,6 +2909,7 @@ class RoutineExercisesTableCompanion
       restSeconds: restSeconds ?? this.restSeconds,
       targetRpe: targetRpe ?? this.targetRpe,
       notes: notes ?? this.notes,
+      supersetGroupId: supersetGroupId ?? this.supersetGroupId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2892,6 +2944,9 @@ class RoutineExercisesTableCompanion
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (supersetGroupId.present) {
+      map['superset_group_id'] = Variable<String>(supersetGroupId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2910,6 +2965,7 @@ class RoutineExercisesTableCompanion
           ..write('restSeconds: $restSeconds, ')
           ..write('targetRpe: $targetRpe, ')
           ..write('notes: $notes, ')
+          ..write('supersetGroupId: $supersetGroupId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3478,6 +3534,17 @@ class $LoggedSetsTableTable extends LoggedSetsTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _supersetGroupIdMeta = const VerificationMeta(
+    'supersetGroupId',
+  );
+  @override
+  late final GeneratedColumn<String> supersetGroupId = GeneratedColumn<String>(
+    'superset_group_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3492,6 +3559,7 @@ class $LoggedSetsTableTable extends LoggedSetsTable
     isCompleted,
     completedAtMs,
     notes,
+    supersetGroupId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3594,6 +3662,15 @@ class $LoggedSetsTableTable extends LoggedSetsTable
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('superset_group_id')) {
+      context.handle(
+        _supersetGroupIdMeta,
+        supersetGroupId.isAcceptableOrUnknown(
+          data['superset_group_id']!,
+          _supersetGroupIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3651,6 +3728,10 @@ class $LoggedSetsTableTable extends LoggedSetsTable
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       ),
+      supersetGroupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}superset_group_id'],
+      ),
     );
   }
 
@@ -3673,6 +3754,7 @@ class LoggedSetRow extends DataClass implements Insertable<LoggedSetRow> {
   final bool isCompleted;
   final int? completedAtMs;
   final String? notes;
+  final String? supersetGroupId;
   const LoggedSetRow({
     required this.id,
     required this.sessionId,
@@ -3686,6 +3768,7 @@ class LoggedSetRow extends DataClass implements Insertable<LoggedSetRow> {
     required this.isCompleted,
     this.completedAtMs,
     this.notes,
+    this.supersetGroupId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3708,6 +3791,9 @@ class LoggedSetRow extends DataClass implements Insertable<LoggedSetRow> {
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
     }
+    if (!nullToAbsent || supersetGroupId != null) {
+      map['superset_group_id'] = Variable<String>(supersetGroupId);
+    }
     return map;
   }
 
@@ -3729,6 +3815,9 @@ class LoggedSetRow extends DataClass implements Insertable<LoggedSetRow> {
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
+      supersetGroupId: supersetGroupId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(supersetGroupId),
     );
   }
 
@@ -3750,6 +3839,7 @@ class LoggedSetRow extends DataClass implements Insertable<LoggedSetRow> {
       isCompleted: serializer.fromJson<bool>(json['isCompleted']),
       completedAtMs: serializer.fromJson<int?>(json['completedAtMs']),
       notes: serializer.fromJson<String?>(json['notes']),
+      supersetGroupId: serializer.fromJson<String?>(json['supersetGroupId']),
     );
   }
   @override
@@ -3768,6 +3858,7 @@ class LoggedSetRow extends DataClass implements Insertable<LoggedSetRow> {
       'isCompleted': serializer.toJson<bool>(isCompleted),
       'completedAtMs': serializer.toJson<int?>(completedAtMs),
       'notes': serializer.toJson<String?>(notes),
+      'supersetGroupId': serializer.toJson<String?>(supersetGroupId),
     };
   }
 
@@ -3784,6 +3875,7 @@ class LoggedSetRow extends DataClass implements Insertable<LoggedSetRow> {
     bool? isCompleted,
     Value<int?> completedAtMs = const Value.absent(),
     Value<String?> notes = const Value.absent(),
+    Value<String?> supersetGroupId = const Value.absent(),
   }) => LoggedSetRow(
     id: id ?? this.id,
     sessionId: sessionId ?? this.sessionId,
@@ -3799,6 +3891,9 @@ class LoggedSetRow extends DataClass implements Insertable<LoggedSetRow> {
         ? completedAtMs.value
         : this.completedAtMs,
     notes: notes.present ? notes.value : this.notes,
+    supersetGroupId: supersetGroupId.present
+        ? supersetGroupId.value
+        : this.supersetGroupId,
   );
   LoggedSetRow copyWithCompanion(LoggedSetsTableCompanion data) {
     return LoggedSetRow(
@@ -3822,6 +3917,9 @@ class LoggedSetRow extends DataClass implements Insertable<LoggedSetRow> {
           ? data.completedAtMs.value
           : this.completedAtMs,
       notes: data.notes.present ? data.notes.value : this.notes,
+      supersetGroupId: data.supersetGroupId.present
+          ? data.supersetGroupId.value
+          : this.supersetGroupId,
     );
   }
 
@@ -3839,7 +3937,8 @@ class LoggedSetRow extends DataClass implements Insertable<LoggedSetRow> {
           ..write('isPerArm: $isPerArm, ')
           ..write('isCompleted: $isCompleted, ')
           ..write('completedAtMs: $completedAtMs, ')
-          ..write('notes: $notes')
+          ..write('notes: $notes, ')
+          ..write('supersetGroupId: $supersetGroupId')
           ..write(')'))
         .toString();
   }
@@ -3858,6 +3957,7 @@ class LoggedSetRow extends DataClass implements Insertable<LoggedSetRow> {
     isCompleted,
     completedAtMs,
     notes,
+    supersetGroupId,
   );
   @override
   bool operator ==(Object other) =>
@@ -3874,7 +3974,8 @@ class LoggedSetRow extends DataClass implements Insertable<LoggedSetRow> {
           other.isPerArm == this.isPerArm &&
           other.isCompleted == this.isCompleted &&
           other.completedAtMs == this.completedAtMs &&
-          other.notes == this.notes);
+          other.notes == this.notes &&
+          other.supersetGroupId == this.supersetGroupId);
 }
 
 class LoggedSetsTableCompanion extends UpdateCompanion<LoggedSetRow> {
@@ -3890,6 +3991,7 @@ class LoggedSetsTableCompanion extends UpdateCompanion<LoggedSetRow> {
   final Value<bool> isCompleted;
   final Value<int?> completedAtMs;
   final Value<String?> notes;
+  final Value<String?> supersetGroupId;
   final Value<int> rowid;
   const LoggedSetsTableCompanion({
     this.id = const Value.absent(),
@@ -3904,6 +4006,7 @@ class LoggedSetsTableCompanion extends UpdateCompanion<LoggedSetRow> {
     this.isCompleted = const Value.absent(),
     this.completedAtMs = const Value.absent(),
     this.notes = const Value.absent(),
+    this.supersetGroupId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   LoggedSetsTableCompanion.insert({
@@ -3919,6 +4022,7 @@ class LoggedSetsTableCompanion extends UpdateCompanion<LoggedSetRow> {
     this.isCompleted = const Value.absent(),
     this.completedAtMs = const Value.absent(),
     this.notes = const Value.absent(),
+    this.supersetGroupId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        sessionId = Value(sessionId),
@@ -3940,6 +4044,7 @@ class LoggedSetsTableCompanion extends UpdateCompanion<LoggedSetRow> {
     Expression<bool>? isCompleted,
     Expression<int>? completedAtMs,
     Expression<String>? notes,
+    Expression<String>? supersetGroupId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3955,6 +4060,7 @@ class LoggedSetsTableCompanion extends UpdateCompanion<LoggedSetRow> {
       if (isCompleted != null) 'is_completed': isCompleted,
       if (completedAtMs != null) 'completed_at_ms': completedAtMs,
       if (notes != null) 'notes': notes,
+      if (supersetGroupId != null) 'superset_group_id': supersetGroupId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3972,6 +4078,7 @@ class LoggedSetsTableCompanion extends UpdateCompanion<LoggedSetRow> {
     Value<bool>? isCompleted,
     Value<int?>? completedAtMs,
     Value<String?>? notes,
+    Value<String?>? supersetGroupId,
     Value<int>? rowid,
   }) {
     return LoggedSetsTableCompanion(
@@ -3987,6 +4094,7 @@ class LoggedSetsTableCompanion extends UpdateCompanion<LoggedSetRow> {
       isCompleted: isCompleted ?? this.isCompleted,
       completedAtMs: completedAtMs ?? this.completedAtMs,
       notes: notes ?? this.notes,
+      supersetGroupId: supersetGroupId ?? this.supersetGroupId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4030,6 +4138,9 @@ class LoggedSetsTableCompanion extends UpdateCompanion<LoggedSetRow> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (supersetGroupId.present) {
+      map['superset_group_id'] = Variable<String>(supersetGroupId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -4051,6 +4162,7 @@ class LoggedSetsTableCompanion extends UpdateCompanion<LoggedSetRow> {
           ..write('isCompleted: $isCompleted, ')
           ..write('completedAtMs: $completedAtMs, ')
           ..write('notes: $notes, ')
+          ..write('supersetGroupId: $supersetGroupId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6926,6 +7038,7 @@ typedef $$RoutineExercisesTableTableCreateCompanionBuilder =
       Value<int> restSeconds,
       Value<double?> targetRpe,
       Value<String?> notes,
+      Value<String?> supersetGroupId,
       Value<int> rowid,
     });
 typedef $$RoutineExercisesTableTableUpdateCompanionBuilder =
@@ -6939,6 +7052,7 @@ typedef $$RoutineExercisesTableTableUpdateCompanionBuilder =
       Value<int> restSeconds,
       Value<double?> targetRpe,
       Value<String?> notes,
+      Value<String?> supersetGroupId,
       Value<int> rowid,
     });
 
@@ -7036,6 +7150,11 @@ class $$RoutineExercisesTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get supersetGroupId => $composableBuilder(
+    column: $table.supersetGroupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$WorkoutRoutinesTableTableFilterComposer get routineId {
     final $$WorkoutRoutinesTableTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -7127,6 +7246,11 @@ class $$RoutineExercisesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get supersetGroupId => $composableBuilder(
+    column: $table.supersetGroupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$WorkoutRoutinesTableTableOrderingComposer get routineId {
     final $$WorkoutRoutinesTableTableOrderingComposer composer =
         $composerBuilder(
@@ -7214,6 +7338,11 @@ class $$RoutineExercisesTableTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get supersetGroupId => $composableBuilder(
+    column: $table.supersetGroupId,
+    builder: (column) => column,
+  );
 
   $$WorkoutRoutinesTableTableAnnotationComposer get routineId {
     final $$WorkoutRoutinesTableTableAnnotationComposer composer =
@@ -7311,6 +7440,7 @@ class $$RoutineExercisesTableTableTableManager
                 Value<int> restSeconds = const Value.absent(),
                 Value<double?> targetRpe = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> supersetGroupId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RoutineExercisesTableCompanion(
                 routineId: routineId,
@@ -7322,6 +7452,7 @@ class $$RoutineExercisesTableTableTableManager
                 restSeconds: restSeconds,
                 targetRpe: targetRpe,
                 notes: notes,
+                supersetGroupId: supersetGroupId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7335,6 +7466,7 @@ class $$RoutineExercisesTableTableTableManager
                 Value<int> restSeconds = const Value.absent(),
                 Value<double?> targetRpe = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> supersetGroupId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RoutineExercisesTableCompanion.insert(
                 routineId: routineId,
@@ -7346,6 +7478,7 @@ class $$RoutineExercisesTableTableTableManager
                 restSeconds: restSeconds,
                 targetRpe: targetRpe,
                 notes: notes,
+                supersetGroupId: supersetGroupId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -7995,6 +8128,7 @@ typedef $$LoggedSetsTableTableCreateCompanionBuilder =
       Value<bool> isCompleted,
       Value<int?> completedAtMs,
       Value<String?> notes,
+      Value<String?> supersetGroupId,
       Value<int> rowid,
     });
 typedef $$LoggedSetsTableTableUpdateCompanionBuilder =
@@ -8011,6 +8145,7 @@ typedef $$LoggedSetsTableTableUpdateCompanionBuilder =
       Value<bool> isCompleted,
       Value<int?> completedAtMs,
       Value<String?> notes,
+      Value<String?> supersetGroupId,
       Value<int> rowid,
     });
 
@@ -8114,6 +8249,11 @@ class $$LoggedSetsTableTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get supersetGroupId => $composableBuilder(
+    column: $table.supersetGroupId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8223,6 +8363,11 @@ class $$LoggedSetsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get supersetGroupId => $composableBuilder(
+    column: $table.supersetGroupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$WorkoutSessionsTableTableOrderingComposer get sessionId {
     final $$WorkoutSessionsTableTableOrderingComposer composer =
         $composerBuilder(
@@ -8316,6 +8461,11 @@ class $$LoggedSetsTableTableAnnotationComposer
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
 
+  GeneratedColumn<String> get supersetGroupId => $composableBuilder(
+    column: $table.supersetGroupId,
+    builder: (column) => column,
+  );
+
   $$WorkoutSessionsTableTableAnnotationComposer get sessionId {
     final $$WorkoutSessionsTableTableAnnotationComposer composer =
         $composerBuilder(
@@ -8406,6 +8556,7 @@ class $$LoggedSetsTableTableTableManager
                 Value<bool> isCompleted = const Value.absent(),
                 Value<int?> completedAtMs = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> supersetGroupId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LoggedSetsTableCompanion(
                 id: id,
@@ -8420,6 +8571,7 @@ class $$LoggedSetsTableTableTableManager
                 isCompleted: isCompleted,
                 completedAtMs: completedAtMs,
                 notes: notes,
+                supersetGroupId: supersetGroupId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -8436,6 +8588,7 @@ class $$LoggedSetsTableTableTableManager
                 Value<bool> isCompleted = const Value.absent(),
                 Value<int?> completedAtMs = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> supersetGroupId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LoggedSetsTableCompanion.insert(
                 id: id,
@@ -8450,6 +8603,7 @@ class $$LoggedSetsTableTableTableManager
                 isCompleted: isCompleted,
                 completedAtMs: completedAtMs,
                 notes: notes,
+                supersetGroupId: supersetGroupId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

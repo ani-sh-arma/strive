@@ -18,7 +18,8 @@ class JsonBackupRepository implements BackupRepository {
     required this._preferencesRepository,
   });
 
-  static const int currentBackupVersion = 1;
+  static const int currentBackupVersion = 2;
+  static const Set<String> _supportedAppIds = {'strive', 'myoforge'};
 
   final AppDatabase _db;
   final PreferencesRepository _preferencesRepository;
@@ -120,6 +121,7 @@ class JsonBackupRepository implements BackupRepository {
                   'restSeconds': slot.restSeconds,
                   'targetRpe': slot.targetRpe,
                   'notes': slot.notes,
+                  'supersetGroupId': slot.supersetGroupId,
                 },
             ],
           },
@@ -147,6 +149,7 @@ class JsonBackupRepository implements BackupRepository {
                   'isCompleted': set.isCompleted,
                   'completedAtMs': set.completedAtMs,
                   'notes': set.notes,
+                  'supersetGroupId': set.supersetGroupId,
                 },
             ],
           },
@@ -172,6 +175,11 @@ class JsonBackupRepository implements BackupRepository {
     final decoded = jsonDecode(jsonPayload);
     if (decoded is! Map<String, dynamic>) {
       throw const FormatException('Backup payload must be a JSON object.');
+    }
+
+    final appId = decoded['app'];
+    if (appId is String && !_supportedAppIds.contains(appId)) {
+      throw FormatException('Unsupported backup app id: $appId');
     }
 
     final version = (decoded['backupVersion'] as num?)?.toInt();
@@ -299,6 +307,7 @@ class JsonBackupRepository implements BackupRepository {
                       Value((slot['restSeconds'] as num?)?.toInt() ?? 90),
                   targetRpe: Value((slot['targetRpe'] as num?)?.toDouble()),
                   notes: Value(slot['notes'] as String?),
+                  supersetGroupId: Value(slot['supersetGroupId'] as String?),
                 ),
               );
         }
@@ -364,6 +373,7 @@ class JsonBackupRepository implements BackupRepository {
                   isCompleted: Value(set['isCompleted'] as bool? ?? false),
                   completedAtMs: Value((set['completedAtMs'] as num?)?.toInt()),
                   notes: Value(set['notes'] as String?),
+                  supersetGroupId: Value(set['supersetGroupId'] as String?),
                 ),
               );
         }

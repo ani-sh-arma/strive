@@ -135,6 +135,7 @@ class DriftWorkoutRepository implements WorkoutRepository {
             isCompleted: Value(set.isCompleted),
             completedAtMs: Value(set.completedAt?.millisecondsSinceEpoch),
             notes: Value(set.notes),
+            supersetGroupId: Value(set.supersetGroupId),
           ),
         );
   }
@@ -191,6 +192,7 @@ class DriftWorkoutRepository implements WorkoutRepository {
                   restSeconds: Value(slot.restSeconds),
                   targetRpe: Value(slot.targetRpe),
                   notes: Value(slot.notes),
+                  supersetGroupId: Value(slot.supersetGroupId),
                 ),
             ],
             mode: InsertMode.insertOrReplace,
@@ -234,6 +236,25 @@ class DriftWorkoutRepository implements WorkoutRepository {
     }
 
     return const [];
+  }
+
+  @override
+  Future<List<LoggedSet>> getCompletedSetsForExercise(
+    String exerciseId, {
+    int limit = 200,
+  }) async {
+    final rows = await (_db.select(_db.loggedSetsTable)
+          ..where(
+            (t) =>
+                t.exerciseId.equals(exerciseId) & t.isCompleted.equals(true),
+          )
+          ..orderBy([
+            (t) => OrderingTerm.desc(t.completedAtMs),
+            (t) => OrderingTerm.desc(t.orderIndex),
+          ])
+          ..limit(limit))
+        .get();
+    return rows.map(_mapSet).toList(growable: false);
   }
 
   Future<List<WorkoutSession>> _loadAllSessions() async {
@@ -296,6 +317,7 @@ class DriftWorkoutRepository implements WorkoutRepository {
               restSeconds: row.restSeconds,
               targetRpe: row.targetRpe,
               notes: row.notes,
+              supersetGroupId: row.supersetGroupId,
             ),
           );
     }
@@ -353,6 +375,7 @@ class DriftWorkoutRepository implements WorkoutRepository {
           ? null
           : DateTime.fromMillisecondsSinceEpoch(row.completedAtMs!),
       notes: row.notes,
+      supersetGroupId: row.supersetGroupId,
     );
   }
 
