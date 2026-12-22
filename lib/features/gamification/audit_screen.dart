@@ -302,8 +302,11 @@ class _MuscleGroupChecklistCard extends StatelessWidget {
               : AppColors.borderSubtle,
         ),
       ),
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: BorderRadius.circular(16),
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
           tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
@@ -381,6 +384,7 @@ class _MuscleGroupChecklistCard extends StatelessWidget {
             );
           }).toList(),
         ),
+      ),
       ),
     );
   }

@@ -115,7 +115,7 @@ class TodayScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 10),
                     SizedBox(
-                      height: 112,
+                      height: 148,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         itemCount: routines.length.clamp(0, 6),
@@ -378,10 +378,14 @@ class _RankHeroBanner extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Text(
-                            '${rank.tier.displayName} • Lvl ${rank.level}',
-                            style: AppTypography.headlineMedium.copyWith(
-                              color: AppColors.textPrimary,
+                          Flexible(
+                            child: Text(
+                              '${rank.tier.displayName} • Lvl ${rank.level}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.headlineMedium.copyWith(
+                                color: AppColors.textPrimary,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -467,13 +471,18 @@ class _RankHeroBanner extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  '${rank.currentXp} / ${rank.xpForNextLevel} XP to Lvl ${rank.level + 1}',
-                  style: AppTypography.metricSmall(
-                    color: AppColors.textSecondary,
-                  ).copyWith(fontSize: 11.5),
+                Expanded(
+                  child: Text(
+                    '${rank.currentXp} / ${rank.xpForNextLevel} XP to Lvl ${rank.level + 1}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.metricSmall(
+                      color: AppColors.textSecondary,
+                    ).copyWith(fontSize: 11.5),
+                  ),
                 ),
-                if (rank.nextTier != null)
+                if (rank.nextTier != null) ...[
+                  const SizedBox(width: 8),
                   Text(
                     'Next: ${rank.nextTier!.displayName}',
                     style: AppTypography.labelSmall.copyWith(
@@ -481,6 +490,7 @@ class _RankHeroBanner extends StatelessWidget {
                       letterSpacing: 0.1,
                     ),
                   ),
+                ],
               ],
             ),
           ],
@@ -598,6 +608,8 @@ class _QuickRoutineCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               '${routine.exercises.length} exercises • ${routine.totalTargetSets} sets',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: AppTypography.metricSmall(color: AppColors.textSecondary)
                   .copyWith(fontSize: 11.5),
             ),
@@ -783,7 +795,15 @@ class _SnapshotMetricTile extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(label, style: AppTypography.bodySmall),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodySmall,
+                ),
+              ),
+              const SizedBox(width: 6),
               Icon(icon, size: 16, color: accent),
             ],
           ),

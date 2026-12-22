@@ -38,7 +38,11 @@ class ObsidianCard extends StatelessWidget {
       border: Border.all(color: borderColor, width: 1),
     );
 
-    final content = Padding(padding: padding, child: child);
+    final content = Material(
+      type: MaterialType.transparency,
+      borderRadius: radius,
+      child: Padding(padding: padding, child: child),
+    );
 
     if (onTap == null) {
       return DecoratedBox(decoration: decoration, child: content);
@@ -146,13 +150,17 @@ class GradientAccentButton extends StatelessWidget {
                             ),
                             const SizedBox(width: 8),
                           ],
-                          Text(
-                            label,
-                            style: AppTypography.labelLarge.copyWith(
-                              color: enabled
-                                  ? foregroundColor
-                                  : AppColors.textMuted,
-                              fontWeight: FontWeight.w700,
+                          Flexible(
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.labelLarge.copyWith(
+                                color: enabled
+                                    ? foregroundColor
+                                    : AppColors.textMuted,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ],

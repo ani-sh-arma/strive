@@ -1289,10 +1289,14 @@ class _FinishSummaryDialog extends StatelessWidget {
                     size: 22,
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    '+${summary.xpEarned} XP earned',
-                    style: AppTypography.metricMedium(
-                      color: AppColors.textPrimary,
+                  Flexible(
+                    child: Text(
+                      '+${summary.xpEarned} XP earned',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.metricMedium(
+                        color: AppColors.textPrimary,
+                      ),
                     ),
                   ),
                 ],

@@ -901,14 +901,18 @@ class _WeeklySetsCalloutCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Text(
-                      'AVERAGE WEEKLY SETS',
-                      style: AppTypography.labelSmall.copyWith(
-                        fontSize: 10,
-                        letterSpacing: 0.7,
-                        color: isBlindSpot && !isExplicitlySelected
-                            ? AppColors.accentAmber
-                            : AppColors.textMuted,
+                    Flexible(
+                      child: Text(
+                        'AVERAGE WEEKLY SETS',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.labelSmall.copyWith(
+                          fontSize: 10,
+                          letterSpacing: 0.7,
+                          color: isBlindSpot && !isExplicitlySelected
+                              ? AppColors.accentAmber
+                              : AppColors.textMuted,
+                        ),
                       ),
                     ),
                     if (isBlindSpot && !isExplicitlySelected) ...[

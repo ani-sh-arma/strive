@@ -124,10 +124,15 @@ class SettingsScreen extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Weekly optimal target (MAV)',
-                      style: AppTypography.titleSmall,
+                    Expanded(
+                      child: Text(
+                        'Weekly optimal target (MAV)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.titleSmall,
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
                       '${prefs.defaultWeeklySetTarget} sets',
                       style: AppTypography.metricSmall(
