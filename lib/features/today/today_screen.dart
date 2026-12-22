@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../app/app_brand.dart';
 import '../../app/providers/app_providers.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
@@ -299,7 +300,7 @@ class _TopBrandRow extends StatelessWidget {
             children: [
               Text(dateStr, style: AppTypography.bodySmall),
               const SizedBox(height: 2),
-              Text('MyoForge', style: AppTypography.displayMedium),
+              Text(AppBrand.name, style: AppTypography.displayMedium),
             ],
           ),
         ),

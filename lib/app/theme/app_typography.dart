@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// Geometric athletic typography scale for MyoForge.
+/// Geometric athletic typography scale for STRIVE.
 ///
 /// Uses sentence case for titles and controls, crisp display tracking, and
 /// [tabularFigures] helpers on every numeric readout (weights, reps, sets,

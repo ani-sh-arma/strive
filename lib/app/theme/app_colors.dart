@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// True OLED obsidian color tokens and semantic heatmap palette for MyoForge.
+/// True OLED obsidian color tokens and semantic heatmap palette for STRIVE.
 ///
 /// Surface hierarchy runs strictly from deep obsidian black ([oledBackground])
 /// up to elevated slate pills ([surfaceHighest]), separated by crisp 1px

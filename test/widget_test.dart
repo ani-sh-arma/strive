@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:myoforge/app/app_brand.dart';
 import 'package:myoforge/app/providers/app_providers.dart';
 import 'package:myoforge/core/data/data_layer_bundle.dart';
 import 'package:myoforge/core/domain/anatomy_ids.dart';
@@ -14,7 +15,7 @@ void main() {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   });
 
-  group('MyoForge end-to-end integration tests', () {
+  group('STRIVE end-to-end integration tests', () {
     late DataLayerBundle bundle;
 
     setUp(() async {
@@ -36,7 +37,7 @@ void main() {
               .overrideWithValue(bundle.gamificationRepository),
           backupRepositoryProvider.overrideWithValue(bundle.backupRepository),
         ],
-        child: const MyoForgeApp(),
+        child: const StriveApp(),
       );
     }
 
@@ -69,7 +70,7 @@ void main() {
         await pumpAppReady(tester);
 
         // Tab 0: Today
-        expect(find.text('MyoForge'), findsWidgets);
+        expect(find.text(AppBrand.name), findsWidgets);
         expect(find.text('Start workout'), findsOneWidget);
 
         // Tab 1: Body Map

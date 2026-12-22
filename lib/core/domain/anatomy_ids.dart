@@ -1,4 +1,4 @@
-/// Canonical IDs for all 11 Muscle Groups and 28 Sub-Muscles in MyoForge.
+/// Canonical IDs for all 11 Muscle Groups and 28 Sub-Muscles in STRIVE.
 ///
 /// These string constants form the single source of truth shared across:
 /// - Pure Dart domain entities & calculation engines

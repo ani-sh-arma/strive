@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
+import '../../../app/app_brand.dart';
 import '../../domain/entities/analytics_entities.dart';
 import '../../domain/entities/anatomy_entities.dart';
 import '../../domain/entities/preferences_entities.dart';
@@ -75,7 +76,7 @@ class JsonBackupRepository implements BackupRepository {
         .get();
 
     final payload = <String, dynamic>{
-      'app': 'myoforge',
+      'app': AppBrand.backupAppId,
       'backupVersion': currentBackupVersion,
       'exportedAt': DateTime.now().toUtc().toIso8601String(),
       'preferences': preferences.toJson(),

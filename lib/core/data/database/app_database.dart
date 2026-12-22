@@ -10,7 +10,7 @@ import 'tables.dart';
 
 part 'app_database.g.dart';
 
-/// Offline-first Drift SQLite database backing all MyoForge repositories.
+/// Offline-first Drift SQLite database backing all STRIVE repositories.
 @DriftDatabase(
   tables: [
     MuscleGroupsTable,

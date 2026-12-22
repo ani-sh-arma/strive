@@ -25,7 +25,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
-          return _MyoForgeShellScaffold(navigationShell: navigationShell);
+          return _StriveShellScaffold(navigationShell: navigationShell);
         },
         branches: [
           StatefulShellBranch(
@@ -120,8 +120,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
 });
 
-class _MyoForgeShellScaffold extends ConsumerWidget {
-  const _MyoForgeShellScaffold({required this.navigationShell});
+class _StriveShellScaffold extends ConsumerWidget {
+  const _StriveShellScaffold({required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 

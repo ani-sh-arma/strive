@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'app/app_brand.dart';
 import 'app/providers/app_providers.dart';
 import 'app/router.dart';
 import 'app/theme/app_colors.dart';
@@ -34,19 +35,19 @@ Future<void> main() async {
             .overrideWithValue(bundle.gamificationRepository),
         backupRepositoryProvider.overrideWithValue(bundle.backupRepository),
       ],
-      child: const MyoForgeApp(),
+      child: const StriveApp(),
     ),
   );
 }
 
-class MyoForgeApp extends ConsumerWidget {
-  const MyoForgeApp({super.key});
+class StriveApp extends ConsumerWidget {
+  const StriveApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
     return MaterialApp.router(
-      title: 'MyoForge',
+      title: AppBrand.name,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
       routerConfig: router,

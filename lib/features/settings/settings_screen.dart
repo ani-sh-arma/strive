@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/app_brand.dart';
 import '../../app/providers/app_providers.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
@@ -194,7 +195,8 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: 22),
           const SectionHeader(
             title: 'Offline data portability',
-            subtitle: 'Export or restore 100% of your workouts, routines, and XP as JSON.',
+            subtitle:
+                'Export or restore 100% of your ${AppBrand.name} workouts, routines, and XP as JSON.',
           ),
           const SizedBox(height: 10),
           ObsidianCard(
@@ -337,7 +339,7 @@ class SettingsScreen extends ConsumerWidget {
             color: AppColors.textPrimary,
           ),
           decoration: const InputDecoration(
-            hintText: 'Paste JSON exported from MyoForge…',
+            hintText: 'Paste JSON exported from ${AppBrand.name}…',
           ),
         ),
         actions: [

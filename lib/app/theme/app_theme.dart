@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'app_colors.dart';
 import 'app_typography.dart';
 
-/// Material 3 OLED dark athletic theme configuration for MyoForge.
+/// Material 3 OLED dark athletic theme configuration for STRIVE.
 abstract final class AppTheme {
   static ThemeData get dark {
     const colorScheme = ColorScheme.dark(

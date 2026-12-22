@@ -1,5 +1,5 @@
 name: myoforge
-description: "MyoForge — Offline-first anatomical strength tracking, 3D muscle heatmap, and personal Fitness OS."
+description: "STRIVE — Offline-first anatomical strength tracking, 3D muscle heatmap, and personal Fitness OS."
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -37,3 +37,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/body3d/
+    - assets/branding/
