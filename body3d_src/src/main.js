@@ -28,8 +28,16 @@ const COLOR_FRESH = new THREE.Color('#38BDF8');
 const COLOR_VOLUME_RING = new THREE.Color('#18E096');
 const COLOR_RECOVERY_RING = new THREE.Color('#38BDF8');
 const COLOR_SELECTED_BOOST = new THREE.Color('#FFFFFF');
+const COLOR_ISOLATED_DIM = new THREE.Color('#121722');
 
-function computeTargetStyle(entry, data, mode, highlightGaps, isSelected) {
+function computeTargetStyle(
+  entry,
+  data,
+  mode,
+  highlightGaps,
+  isSelected,
+  isDimmedByIsolation
+) {
   const baseColor = entry.targetColor;
   const emissive = entry.targetEmissive;
 
@@ -40,6 +48,7 @@ function computeTargetStyle(entry, data, mode, highlightGaps, isSelected) {
 
   let emIntensity = 0.05;
   let roughness = 0.44;
+  let targetOpacity = 1.0;
 
   if (mode === 'recovery') {
     if (recovery <= 35) {
@@ -92,7 +101,13 @@ function computeTargetStyle(entry, data, mode, highlightGaps, isSelected) {
     }
   }
 
-  if (isSelected) {
+  if (isDimmedByIsolation) {
+    baseColor.copy(COLOR_ISOLATED_DIM);
+    emissive.copy(COLOR_ISOLATED_DIM);
+    emIntensity = 0.01;
+    roughness = 0.78;
+    targetOpacity = 0.22;
+  } else if (isSelected) {
     baseColor.lerp(COLOR_SELECTED_BOOST, 0.18);
     if (status === 'zero' && mode === 'volume') {
       emissive.copy(COLOR_FRESH);
@@ -105,6 +120,8 @@ function computeTargetStyle(entry, data, mode, highlightGaps, isSelected) {
   entry.recoveryPercent = recovery;
   entry.targetEmissiveIntensity = emIntensity;
   entry.targetRoughness = roughness;
+  entry.targetOpacity = targetOpacity;
+  entry.isDimmed = isDimmedByIsolation;
 }
 
 // ---------------- SCENE SETUP ----------------
@@ -192,19 +209,38 @@ function init() {
     mode: 'volume',
     highlightGaps: false,
     selectedId: null,
+    physiquePreset: 'male',
+    isolatedGroupId: null,
+    showBlindSpotMarkers: true,
     muscles: {},
   };
+
+  let currentMorph = 0.0;
+  let targetMorph = 0.0;
 
   function refreshAllTargets() {
     for (const [id, entry] of Object.entries(anatomy.muscleMap)) {
       const data = state.muscles[id];
+      const isDimmed =
+        state.isolatedGroupId !== null &&
+        entry.muscleGroupId !== state.isolatedGroupId;
       computeTargetStyle(
         entry,
         data,
         state.mode,
         state.highlightGaps,
-        state.selectedId === id
+        state.selectedId === id,
+        isDimmed
       );
+      if (state.isolatedGroupId !== null && !isDimmed) {
+        entry.targetEmissiveIntensity = Math.max(
+          entry.targetEmissiveIntensity + 0.12,
+          0.32
+        );
+      }
+      if (entry.currentOpacity === undefined) {
+        entry.currentOpacity = 1.0;
+      }
     }
     const ringColor = state.mode === 'recovery' ? COLOR_RECOVERY_RING : COLOR_VOLUME_RING;
     anatomy.pedestalGlowRing.material.color.lerp(ringColor, 0.4);
@@ -309,7 +345,12 @@ function init() {
     pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
 
     raycaster.setFromCamera(pointerNdc, camera);
-    const hits = raycaster.intersectObjects(anatomy.interactiveMeshes, false);
+    const pickTargets = state.isolatedGroupId
+      ? anatomy.interactiveMeshes.filter(
+          (m) => m.userData?.muscleGroupId === state.isolatedGroupId
+        )
+      : anatomy.interactiveMeshes;
+    const hits = raycaster.intersectObjects(pickTargets, false);
 
     if (hits.length > 0) {
       const subMuscleId = hits[0].object.userData?.subMuscleId;
@@ -416,6 +457,16 @@ function init() {
       if (Object.prototype.hasOwnProperty.call(payload, 'selectedId')) {
         state.selectedId = payload.selectedId || null;
       }
+      if (payload.physiquePreset === 'male' || payload.physiquePreset === 'female') {
+        state.physiquePreset = payload.physiquePreset;
+        targetMorph = payload.physiquePreset === 'female' ? 1.0 : 0.0;
+      }
+      if (Object.prototype.hasOwnProperty.call(payload, 'isolatedGroupId')) {
+        state.isolatedGroupId = payload.isolatedGroupId || null;
+      }
+      if (typeof payload.showBlindSpotMarkers === 'boolean') {
+        state.showBlindSpotMarkers = payload.showBlindSpotMarkers;
+      }
       if (payload.muscles && typeof payload.muscles === 'object') {
         state.muscles = payload.muscles;
       }
@@ -434,6 +485,25 @@ function init() {
 
   window.setCameraPreset = function (preset) {
     setPresetInternal(preset);
+  };
+
+  window.setPhysiquePreset = function (preset) {
+    if (preset === 'male' || preset === 'female') {
+      state.physiquePreset = preset;
+      targetMorph = preset === 'female' ? 1.0 : 0.0;
+    }
+  };
+
+  window.setIsolatedGroup = function (muscleGroupIdOrNull) {
+    state.isolatedGroupId =
+      typeof muscleGroupIdOrNull === 'string' && muscleGroupIdOrNull.length > 0
+        ? muscleGroupIdOrNull
+        : null;
+    refreshAllTargets();
+  };
+
+  window.setShowBlindSpotMarkers = function (show) {
+    state.showBlindSpotMarkers = Boolean(show);
   };
 
   window.selectMuscle = function (subMuscleIdOrNull, autoRotate = true) {
@@ -501,7 +571,17 @@ function init() {
 
     applyCamera();
 
-    // Smooth animated material color + emissive pulse interpolation
+    // Smooth athletic silhouette morphing (male <-> female)
+    if (Math.abs(targetMorph - currentMorph) > 0.001) {
+      const morphLerp = 1 - Math.exp(-9.0 * dt);
+      currentMorph += (targetMorph - currentMorph) * morphLerp;
+      if (Math.abs(targetMorph - currentMorph) <= 0.001) {
+        currentMorph = targetMorph;
+      }
+      anatomy.applyPhysiqueMorph(currentMorph);
+    }
+
+    // Smooth animated material color + emissive pulse + isolation dimming
     const matLerp = 1 - Math.exp(-7.5 * dt);
     const selectPulse = 0.5 + 0.5 * Math.sin(elapsed * 3.8);
     const gapPulse = 0.5 + 0.5 * Math.sin(elapsed * 2.9);
@@ -511,24 +591,65 @@ function init() {
       entry.currentEmissive.lerp(entry.targetEmissive, matLerp);
 
       let targetIntensity = entry.targetEmissiveIntensity;
-      if (state.selectedId === id) {
-        targetIntensity += selectPulse * 0.24;
-      } else if (
-        state.mode === 'volume' &&
-        state.highlightGaps &&
-        entry.status === 'zero'
-      ) {
-        targetIntensity = 0.08 + gapPulse * 0.28;
+      if (!entry.isDimmed) {
+        if (state.selectedId === id) {
+          targetIntensity += selectPulse * 0.24;
+        } else if (
+          state.mode === 'volume' &&
+          state.highlightGaps &&
+          entry.status === 'zero'
+        ) {
+          targetIntensity = 0.08 + gapPulse * 0.28;
+        }
       }
 
       entry.currentEmissiveIntensity +=
         (targetIntensity - entry.currentEmissiveIntensity) * matLerp;
       entry.currentRoughness += (entry.targetRoughness - entry.currentRoughness) * matLerp;
+      const targetOp = entry.targetOpacity ?? 1.0;
+      entry.currentOpacity =
+        (entry.currentOpacity ?? 1.0) +
+        (targetOp - (entry.currentOpacity ?? 1.0)) * matLerp;
 
       entry.material.color.copy(entry.currentColor);
       entry.material.emissive.copy(entry.currentEmissive);
       entry.material.emissiveIntensity = entry.currentEmissiveIntensity;
       entry.material.roughness = entry.currentRoughness;
+
+      const isTrans = entry.currentOpacity < 0.99;
+      if (entry.material.transparent !== isTrans) {
+        entry.material.transparent = isTrans;
+        entry.material.needsUpdate = true;
+      }
+      entry.material.opacity = entry.currentOpacity;
+      entry.material.depthWrite = entry.currentOpacity > 0.5;
+    }
+
+    // Animate 3D floating blind-spot beacons over zero-set sub-muscles
+    const beaconPhase = (elapsed * 1.15) % 1.0;
+    const beaconRingScale = 0.8 + beaconPhase * 1.55;
+    const beaconRingOpacity = (1.0 - beaconPhase) * 0.78;
+    const beaconCoreOpacity = 0.7 + 0.3 * Math.sin(elapsed * 4.2);
+
+    for (let i = 0; i < anatomy.allBeacons.length; i++) {
+      const beacon = anatomy.allBeacons[i];
+      const entry = anatomy.muscleMap[beacon.subMuscleId];
+      const matchesIso =
+        state.isolatedGroupId === null ||
+        beacon.muscleGroupId === state.isolatedGroupId;
+      const visible =
+        state.showBlindSpotMarkers &&
+        state.mode === 'volume' &&
+        entry?.status === 'zero' &&
+        matchesIso;
+
+      beacon.node.visible = visible;
+      if (visible) {
+        beacon.ring.quaternion.copy(camera.quaternion);
+        beacon.ring.scale.setScalar(beaconRingScale);
+        beacon.ringMat.opacity = beaconRingOpacity;
+        beacon.coreMat.opacity = beaconCoreOpacity;
+      }
     }
 
     // Subtle pedestal glow ring pulse

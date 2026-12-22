@@ -747,10 +747,10 @@ function buildSculptedHead(material) {
   headMesh.receiveShadow = true;
   group.add(headMesh);
 
-  // Subtle sculpted ears
-  const earGeom = new THREE.SphereGeometry(0.018, 12, 10);
-  earGeom.scale(0.45, 1.45, 0.72);
+  // Subtle sculpted ears (separate geometries so left/right morph independently)
   for (const side of [-1, 1]) {
+    const earGeom = new THREE.SphereGeometry(0.018, 12, 10);
+    earGeom.scale(0.45, 1.45, 0.72);
     const ear = new THREE.Mesh(earGeom, material);
     ear.position.set(side * 0.074, 1.69, -0.004);
     ear.rotation.y = side * -0.2;
@@ -1628,9 +1628,217 @@ export function buildAnatomicalBody() {
   const { group: pedestalGroup, glowRing: pedestalGlowRing } = buildPedestal();
   root.add(pedestalGroup);
 
+  // ---------------- MALE / FEMALE ATHLETIC MORPH DATA ----------------
+  // Continuous spatial deformation keeps all 28 muscle shells tightly locked
+  // to the underlying chassis with zero floating seams or z-fighting.
+  function evalFemaleWarp(x, y, z, out) {
+    // 1. Shoulder / clavicle / upper ribcage taper (y: 1.18 .. 1.54)
+    const upperEnv =
+      smoothstep(1.16, 1.38, y) * (1 - smoothstep(1.48, 1.62, y));
+    // 2. Waist cinch (peak at y = 1.10)
+    const waistEnv = Math.exp(-Math.pow((y - 1.10) / 0.115, 2));
+    // 3. Hip / pelvis / glute curve (peak at y = 0.925)
+    const hipEnv = Math.exp(-Math.pow((y - 0.925) / 0.125, 2));
+    // 4. Outer thigh graceful taper (y: 0.56 .. 0.88)
+    const thighEnv =
+      smoothstep(0.50, 0.78, y) * (1 - smoothstep(0.88, 1.02, y));
+    // 5. Head/neck subtle refinement (y: 1.50 .. 1.82)
+    const neckEnv =
+      smoothstep(1.46, 1.55, y) * (1 - smoothstep(1.62, 1.72, y));
+    const headEnv = smoothstep(1.56, 1.66, y);
+
+    let sx = 1.0;
+    let sz = 1.0;
+    let zShift = 0.0;
+    let xShift = 0.0;
+
+    // Smooth arm blend factor avoids any step crease near the axilla/deltoid seam
+    const armWeight =
+      smoothstep(0.18, 0.24, Math.abs(x)) *
+      smoothstep(0.70, 0.80, y) *
+      (1 - smoothstep(1.42, 1.50, y));
+    sx -= upperEnv * lerp(0.115, 0.075, armWeight);
+    sx -= waistEnv * lerp(0.155, 0.025, armWeight);
+    sx += hipEnv * lerp(0.125, 0.025, armWeight);
+    sx += thighEnv * 0.065;
+    sx -= neckEnv * 0.11;
+    sx -= headEnv * 0.055;
+
+    // Depth sculpting: refined upper back/waist, fuller glutes & athletic chest
+    sz -= upperEnv * 0.045;
+    sz -= waistEnv * 0.075;
+    if (z < -0.015) {
+      // Sculpted gluteal posterior projection
+      const glutePosterior = hipEnv * smoothstep(-0.015, -0.075, z);
+      sz += glutePosterior * 0.22;
+      zShift -= glutePosterior * 0.012;
+    } else if (z > 0.02 && Math.abs(x) < 0.18) {
+      // Subtle athletic pectoral/bust contour
+      const bustY = Math.exp(-Math.pow((y - 1.335) / 0.068, 2));
+      const bustX = smoothstep(0.01, 0.065, Math.abs(x)) *
+        (1 - smoothstep(0.11, 0.165, Math.abs(x)));
+      const bustFront = smoothstep(0.02, 0.085, z);
+      zShift += bustY * bustX * bustFront * 0.024;
+    }
+
+    // Pull shoulder sockets & upper arms inward slightly to follow narrower
+    // clavicles, while flaring wrists out slightly to clear fuller hips.
+    if (armWeight > 0.001) {
+      const shoulderT = smoothstep(1.18, 1.44, y);
+      xShift -= Math.sign(x) * shoulderT * 0.014 * armWeight;
+      const handClear = Math.exp(-Math.pow((y - 0.92) / 0.16, 2));
+      xShift += Math.sign(x) * handClear * 0.018 * armWeight;
+    }
+
+    // Subtle overall athletic height ratio while keeping feet anchored at Y=0
+    const ny = y;
+    out.set(x * sx + xShift, ny, z * sz + zShift);
+  }
+
+  const morphEntries = [];
+  const tmpWarp = new THREE.Vector3();
+  const invMatrix = new THREE.Matrix4();
+  root.updateMatrixWorld(true);
+  root.traverse((obj) => {
+    if (!obj.isMesh || obj.parent === pedestalGroup) return;
+    const pos = obj.geometry?.attributes?.position;
+    if (!pos) return;
+    if (morphEntries.some((m) => m.geometry === obj.geometry)) return;
+
+    const base = new Float32Array(pos.array);
+    const female = new Float32Array(base.length);
+    const usesWorldOffset =
+      obj.position.x !== 0 ||
+      obj.position.y !== 0 ||
+      obj.position.z !== 0 ||
+      (obj.parent !== chassisGroup && obj.parent !== root);
+    if (usesWorldOffset) {
+      invMatrix.copy(obj.matrixWorld).invert();
+    }
+
+    for (let i = 0; i < base.length; i += 3) {
+      const lx = base[i];
+      const ly = base[i + 1];
+      const lz = base[i + 2];
+      if (usesWorldOffset) {
+        tmpWarp.set(lx, ly, lz).applyMatrix4(obj.matrixWorld);
+        evalFemaleWarp(tmpWarp.x, tmpWarp.y, tmpWarp.z, tmpWarp);
+        tmpWarp.applyMatrix4(invMatrix);
+      } else {
+        evalFemaleWarp(lx, ly, lz, tmpWarp);
+      }
+      female[i] = tmpWarp.x;
+      female[i + 1] = tmpWarp.y;
+      female[i + 2] = tmpWarp.z;
+    }
+    morphEntries.push({ geometry: obj.geometry, base, female });
+  });
+
+  // ---------------- 3D BLIND-SPOT MARKER BEACONS ----------------
+  const beaconGroup = new THREE.Group();
+  const beaconCoreGeom = new THREE.SphereGeometry(0.0135, 12, 10);
+  const beaconRingGeom = new THREE.RingGeometry(0.020, 0.028, 28);
+  const beaconsBySubMuscle = {};
+  const allBeacons = [];
+
+  for (const [subMuscleId, entry] of Object.entries(muscleMap)) {
+    beaconsBySubMuscle[subMuscleId] = [];
+    for (const mesh of entry.meshes) {
+      const pos = mesh.geometry.attributes.position;
+      const nrm = mesh.geometry.attributes.normal;
+      if (!pos || !nrm) continue;
+
+      // Pick the mid-belly vertex (highest centroid alignment) for accurate placement
+      const centroid = new THREE.Vector3();
+      const avgNormal = new THREE.Vector3();
+      const p = new THREE.Vector3();
+      const n = new THREE.Vector3();
+      for (let i = 0; i < pos.count; i++) {
+        p.fromBufferAttribute(pos, i);
+        n.fromBufferAttribute(nrm, i);
+        centroid.add(p);
+        avgNormal.add(n);
+      }
+      centroid.divideScalar(Math.max(1, pos.count));
+      if (avgNormal.lengthSq() < 1e-6) {
+        avgNormal.set(centroid.x, 0, centroid.z);
+      }
+      avgNormal.normalize();
+
+      const maleAnchor = centroid.clone().addScaledVector(avgNormal, 0.028);
+      const femaleAnchor = new THREE.Vector3();
+      evalFemaleWarp(centroid.x, centroid.y, centroid.z, femaleAnchor);
+      femaleAnchor.addScaledVector(avgNormal, 0.028);
+
+      const coreMat = new THREE.MeshBasicMaterial({
+        color: 0xf59e0b,
+        transparent: true,
+        opacity: 0.9,
+        depthWrite: false,
+      });
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xf59e0b,
+        transparent: true,
+        opacity: 0.65,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+
+      const node = new THREE.Group();
+      const core = new THREE.Mesh(beaconCoreGeom, coreMat);
+      const ring = new THREE.Mesh(beaconRingGeom, ringMat);
+      node.add(core);
+      node.add(ring);
+      node.position.copy(maleAnchor);
+      node.visible = false;
+      beaconGroup.add(node);
+
+      const beacon = {
+        subMuscleId,
+        muscleGroupId: entry.muscleGroupId,
+        node,
+        core,
+        ring,
+        coreMat,
+        ringMat,
+        maleAnchor,
+        femaleAnchor,
+      };
+      beaconsBySubMuscle[subMuscleId].push(beacon);
+      allBeacons.push(beacon);
+    }
+  }
+  root.add(beaconGroup);
+
+  function applyPhysiqueMorph(t) {
+    const clamped = clamp01(t);
+    for (let m = 0; m < morphEntries.length; m++) {
+      const entry = morphEntries[m];
+      const posAttr = entry.geometry.attributes.position;
+      const arr = posAttr.array;
+      const base = entry.base;
+      const female = entry.female;
+      for (let i = 0; i < arr.length; i++) {
+        arr[i] = base[i] + (female[i] - base[i]) * clamped;
+      }
+      posAttr.needsUpdate = true;
+      entry.geometry.computeVertexNormals();
+    }
+    for (let b = 0; b < allBeacons.length; b++) {
+      const beacon = allBeacons[b];
+      beacon.node.position.lerpVectors(
+        beacon.maleAnchor,
+        beacon.femaleAnchor,
+        clamped
+      );
+    }
+  }
+
   function dispose() {
     bumpMap.dispose();
     roughnessMap.dispose();
+    beaconCoreGeom.dispose();
+    beaconRingGeom.dispose();
     root.traverse((obj) => {
       if (obj.isMesh) {
         obj.geometry?.dispose();
@@ -1645,6 +1853,9 @@ export function buildAnatomicalBody() {
     muscleMap,
     interactiveMeshes,
     pedestalGlowRing,
+    beaconsBySubMuscle,
+    allBeacons,
+    applyPhysiqueMorph,
     dispose,
   };
 }
