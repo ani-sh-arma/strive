@@ -1,0 +1,419 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/providers/app_providers.dart';
+import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_typography.dart';
+import '../../core/domain/entities/preferences_entities.dart';
+import '../../core/widgets/athletic_widgets.dart';
+
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final prefs =
+        ref.watch(userPreferencesProvider).valueOrNull ?? UserPreferences.defaults;
+    final repo = ref.read(preferencesRepositoryProvider);
+
+    Future<void> update(UserPreferences next) => repo.updatePreferences(next);
+
+    return Scaffold(
+      backgroundColor: AppColors.oledBackground,
+      appBar: AppBar(title: const Text('Settings')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+        children: [
+          const SectionHeader(
+            title: 'Measurement units',
+            subtitle: 'Stored canonically in metric; converted strictly at display.',
+          ),
+          const SizedBox(height: 10),
+          ObsidianCard(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              children: [
+                _SegmentedPreferenceRow<WeightUnit>(
+                  label: 'Weight',
+                  subtitle: 'Barbell loads & volume tonnage',
+                  values: WeightUnit.values,
+                  selected: prefs.weightUnit,
+                  labelBuilder: (v) => v == WeightUnit.kg ? 'kg' : 'lb',
+                  onChanged: (v) => update(prefs.copyWith(weightUnit: v)),
+                ),
+                const Divider(height: 22),
+                _SegmentedPreferenceRow<DistanceUnit>(
+                  label: 'Distance',
+                  subtitle: 'Cardio & route distances',
+                  values: DistanceUnit.values,
+                  selected: prefs.distanceUnit,
+                  labelBuilder: (v) => v == DistanceUnit.km ? 'km' : 'mi',
+                  onChanged: (v) => update(prefs.copyWith(distanceUnit: v)),
+                ),
+                const Divider(height: 22),
+                _SegmentedPreferenceRow<BodyLengthUnit>(
+                  label: 'Body measurements',
+                  subtitle: 'Circumferences & limb lengths',
+                  values: BodyLengthUnit.values,
+                  selected: prefs.bodyLengthUnit,
+                  labelBuilder: (v) => v == BodyLengthUnit.cm ? 'cm' : 'in',
+                  onChanged: (v) => update(prefs.copyWith(bodyLengthUnit: v)),
+                ),
+                const Divider(height: 22),
+                _SegmentedPreferenceRow<HeightUnit>(
+                  label: 'Height',
+                  subtitle: 'Stature display format',
+                  values: HeightUnit.values,
+                  selected: prefs.heightUnit,
+                  labelBuilder: (v) => v == HeightUnit.cm ? 'cm' : 'ft / in',
+                  onChanged: (v) => update(prefs.copyWith(heightUnit: v)),
+                ),
+                const Divider(height: 22),
+                _SegmentedPreferenceRow<EnergyUnit>(
+                  label: 'Energy',
+                  subtitle: 'Calories & workout expenditure',
+                  values: EnergyUnit.values,
+                  selected: prefs.energyUnit,
+                  labelBuilder: (v) => v == EnergyUnit.kcal ? 'kcal' : 'kJ',
+                  onChanged: (v) => update(prefs.copyWith(energyUnit: v)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          const SectionHeader(
+            title: 'Volume & training logic',
+            subtitle: 'Controls heatmap thresholds and rest timer defaults.',
+          ),
+          const SizedBox(height: 10),
+          ObsidianCard(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Muscle set counting mode', style: AppTypography.titleSmall),
+                const SizedBox(height: 4),
+                Text(
+                  prefs.volumeCountingMode == VolumeCountingMode.fractional
+                      ? 'Fractional: 1.0× primary + 0.5× secondary synergist credit.'
+                      : 'Direct only: counts only 1.0× primary target muscles.',
+                  style: AppTypography.bodySmall,
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<VolumeCountingMode>(
+                    segments: const [
+                      ButtonSegment(
+                        value: VolumeCountingMode.fractional,
+                        label: Text('Fractional (1.0 / 0.5)'),
+                      ),
+                      ButtonSegment(
+                        value: VolumeCountingMode.directOnly,
+                        label: Text('Direct only (1.0)'),
+                      ),
+                    ],
+                    selected: {prefs.volumeCountingMode},
+                    onSelectionChanged: (set) => update(
+                      prefs.copyWith(volumeCountingMode: set.first),
+                    ),
+                  ),
+                ),
+                const Divider(height: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Weekly optimal target (MAV)',
+                      style: AppTypography.titleSmall,
+                    ),
+                    Text(
+                      '${prefs.defaultWeeklySetTarget} sets',
+                      style: AppTypography.metricSmall(
+                        color: AppColors.accentEmerald,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Minimum effective volume (MEV) auto-scales to ${(prefs.defaultWeeklySetTarget * 0.6).round()} sets.',
+                  style: AppTypography.bodySmall,
+                ),
+                Slider(
+                  value: prefs.defaultWeeklySetTarget.toDouble().clamp(6, 22),
+                  min: 6,
+                  max: 22,
+                  divisions: 16,
+                  onChanged: (v) => update(
+                    prefs.copyWith(defaultWeeklySetTarget: v.round()),
+                  ),
+                ),
+                const Divider(height: 20),
+                Text('Default rest timer', style: AppTypography.titleSmall),
+                const SizedBox(height: 8),
+                Row(
+                  children: [60, 90, 120, 180].map((sec) {
+                    final selected = prefs.defaultRestSeconds == sec;
+                    return Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(right: sec == 180 ? 0 : 8),
+                        child: ChoiceChip(
+                          label: Center(child: Text('${sec}s')),
+                          selected: selected,
+                          onSelected: (_) =>
+                              update(prefs.copyWith(defaultRestSeconds: sec)),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const Divider(height: 24),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    'Prefer 2D body heatmap',
+                    style: AppTypography.titleSmall,
+                  ),
+                  subtitle: Text(
+                    'Saves battery or skips WebGL 3D rendering on older devices.',
+                    style: AppTypography.bodySmall,
+                  ),
+                  value: prefs.prefer2dHeatmap,
+                  onChanged: (v) => update(prefs.copyWith(prefer2dHeatmap: v)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          const SectionHeader(
+            title: 'Offline data portability',
+            subtitle: 'Export or restore 100% of your workouts, routines, and XP as JSON.',
+          ),
+          const SizedBox(height: 10),
+          ObsidianCard(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              children: [
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(
+                    Icons.file_upload_outlined,
+                    color: AppColors.accentEmerald,
+                  ),
+                  title: Text(
+                    'Export backup JSON',
+                    style: AppTypography.titleSmall,
+                  ),
+                  subtitle: Text(
+                    'Generate and copy a portable snapshot of all user data.',
+                    style: AppTypography.bodySmall,
+                  ),
+                  trailing: const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textMuted,
+                  ),
+                  onTap: () => _exportBackup(context, ref),
+                ),
+                const Divider(height: 12),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(
+                    Icons.file_download_outlined,
+                    color: AppColors.accentCyan,
+                  ),
+                  title: Text(
+                    'Import backup JSON',
+                    style: AppTypography.titleSmall,
+                  ),
+                  subtitle: Text(
+                    'Restore workouts, routines, XP, and preferences from JSON.',
+                    style: AppTypography.bodySmall,
+                  ),
+                  trailing: const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textMuted,
+                  ),
+                  onTap: () => _importBackup(context, ref),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _exportBackup(BuildContext context, WidgetRef ref) async {
+    try {
+      final json = await ref.read(backupRepositoryProvider).exportAllToJson();
+      if (!context.mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Backup JSON'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${json.length} bytes exported. Copy and store safely.',
+                  style: AppTypography.bodySmall,
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  constraints: const BoxConstraints(maxHeight: 220),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.oledBackground,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.borderSubtle),
+                  ),
+                  child: SingleChildScrollView(
+                    child: SelectableText(
+                      json,
+                      style: AppTypography.bodySmall.copyWith(
+                        fontFamily: 'monospace',
+                        fontSize: 10.5,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Close'),
+            ),
+            ElevatedButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: json));
+                if (context.mounted) {
+                  Navigator.of(context).pop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Backup JSON copied to clipboard.'),
+                    ),
+                  );
+                }
+              },
+              icon: const Icon(Icons.copy_rounded, size: 16),
+              label: const Text('Copy'),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Export failed: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _importBackup(BuildContext context, WidgetRef ref) async {
+    final controller = TextEditingController();
+    final payload = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Import backup JSON'),
+        content: TextField(
+          controller: controller,
+          maxLines: 7,
+          style: AppTypography.bodySmall.copyWith(
+            fontFamily: 'monospace',
+            color: AppColors.textPrimary,
+          ),
+          decoration: const InputDecoration(
+            hintText: 'Paste JSON exported from MyoForge…',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
+            child: const Text('Restore'),
+          ),
+        ],
+      ),
+    );
+    if (payload == null || payload.isEmpty) return;
+    try {
+      await ref.read(backupRepositoryProvider).importFromJson(payload);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Backup restored successfully.')),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Import failed: $e')),
+        );
+      }
+    }
+  }
+}
+
+class _SegmentedPreferenceRow<T> extends StatelessWidget {
+  const _SegmentedPreferenceRow({
+    required this.label,
+    required this.subtitle,
+    required this.values,
+    required this.selected,
+    required this.labelBuilder,
+    required this.onChanged,
+  });
+
+  final String label;
+  final String subtitle;
+  final List<T> values;
+  final T selected;
+  final String Function(T) labelBuilder;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: AppTypography.titleSmall),
+              const SizedBox(height: 2),
+              Text(subtitle, style: AppTypography.bodySmall),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        SegmentedButton<T>(
+          showSelectedIcon: false,
+          segments: values
+              .map(
+                (v) => ButtonSegment<T>(
+                  value: v,
+                  label: Text(
+                    labelBuilder(v),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              )
+              .toList(),
+          selected: {selected},
+          onSelectionChanged: (s) => onChanged(s.first),
+        ),
+      ],
+    );
+  }
+}
