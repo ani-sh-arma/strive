@@ -642,9 +642,9 @@ void main() {
       expect(restoredSession.sets.first.supersetGroupId, isNull);
     });
 
-    test('exports v3 strive payload and roundtrips supersetGroupId intact',
+    test('exports v4 strive payload and roundtrips supersetGroupId intact',
         () async {
-      expect(JsonBackupRepository.currentBackupVersion, 3);
+      expect(JsonBackupRepository.currentBackupVersion, 4);
 
       final source = await DataLayerBundle.openInMemory();
       addTearDown(source.dispose);
@@ -683,7 +683,7 @@ void main() {
       final jsonStr = await source.backupRepository.exportAllToJson();
       final decoded = jsonDecode(jsonStr) as Map<String, dynamic>;
       expect(decoded['app'], 'strive');
-      expect(decoded['backupVersion'], 3);
+      expect(decoded['backupVersion'], 4);
 
       final target = await DataLayerBundle.openInMemory();
       addTearDown(target.dispose);

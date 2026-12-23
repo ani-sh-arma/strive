@@ -354,3 +354,51 @@ class HealthSnapshotsTable extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+// -----------------------------------------------------------------------------
+// Phase 4 Tables: Mobility, Joint Pain Check-Ins & Cloud Sync Metadata
+// -----------------------------------------------------------------------------
+
+/// User-logged joint discomfort or stiffness check-ins (severity 1..5).
+@DataClassName('JointPainCheckInRow')
+class JointPainCheckInsTable extends Table {
+  @override
+  String get tableName => 'joint_pain_check_ins';
+
+  TextColumn get id => text()();
+  IntColumn get loggedAtMs => integer()();
+  TextColumn get joint => text()();
+  IntColumn get severity => integer()();
+  TextColumn get notes => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Completed mobility/prehab drill records.
+@DataClassName('MobilityDrillCompletionRow')
+class MobilityDrillCompletionsTable extends Table {
+  @override
+  String get tableName => 'mobility_drill_completions';
+
+  TextColumn get id => text()();
+  TextColumn get drillId => text()();
+  IntColumn get completedAtMs => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Key-value JSON metadata backing offline cloud sync config, cursor, and conflicts.
+@DataClassName('SyncMetadataRow')
+class SyncMetadataTable extends Table {
+  @override
+  String get tableName => 'sync_metadata';
+
+  TextColumn get key => text()();
+  TextColumn get valueJson => text()();
+  IntColumn get updatedAtMs => integer()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}

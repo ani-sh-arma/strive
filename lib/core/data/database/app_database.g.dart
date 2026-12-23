@@ -9229,6 +9229,924 @@ class HealthSnapshotsTableCompanion extends UpdateCompanion<HealthSnapshotRow> {
   }
 }
 
+class $JointPainCheckInsTableTable extends JointPainCheckInsTable
+    with TableInfo<$JointPainCheckInsTableTable, JointPainCheckInRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $JointPainCheckInsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _loggedAtMsMeta = const VerificationMeta(
+    'loggedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> loggedAtMs = GeneratedColumn<int>(
+    'logged_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _jointMeta = const VerificationMeta('joint');
+  @override
+  late final GeneratedColumn<String> joint = GeneratedColumn<String>(
+    'joint',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _severityMeta = const VerificationMeta(
+    'severity',
+  );
+  @override
+  late final GeneratedColumn<int> severity = GeneratedColumn<int>(
+    'severity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    loggedAtMs,
+    joint,
+    severity,
+    notes,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'joint_pain_check_ins';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<JointPainCheckInRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('logged_at_ms')) {
+      context.handle(
+        _loggedAtMsMeta,
+        loggedAtMs.isAcceptableOrUnknown(
+          data['logged_at_ms']!,
+          _loggedAtMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_loggedAtMsMeta);
+    }
+    if (data.containsKey('joint')) {
+      context.handle(
+        _jointMeta,
+        joint.isAcceptableOrUnknown(data['joint']!, _jointMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jointMeta);
+    }
+    if (data.containsKey('severity')) {
+      context.handle(
+        _severityMeta,
+        severity.isAcceptableOrUnknown(data['severity']!, _severityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_severityMeta);
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  JointPainCheckInRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return JointPainCheckInRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      loggedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}logged_at_ms'],
+      )!,
+      joint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}joint'],
+      )!,
+      severity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}severity'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+    );
+  }
+
+  @override
+  $JointPainCheckInsTableTable createAlias(String alias) {
+    return $JointPainCheckInsTableTable(attachedDatabase, alias);
+  }
+}
+
+class JointPainCheckInRow extends DataClass
+    implements Insertable<JointPainCheckInRow> {
+  final String id;
+  final int loggedAtMs;
+  final String joint;
+  final int severity;
+  final String? notes;
+  const JointPainCheckInRow({
+    required this.id,
+    required this.loggedAtMs,
+    required this.joint,
+    required this.severity,
+    this.notes,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['logged_at_ms'] = Variable<int>(loggedAtMs);
+    map['joint'] = Variable<String>(joint);
+    map['severity'] = Variable<int>(severity);
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    return map;
+  }
+
+  JointPainCheckInsTableCompanion toCompanion(bool nullToAbsent) {
+    return JointPainCheckInsTableCompanion(
+      id: Value(id),
+      loggedAtMs: Value(loggedAtMs),
+      joint: Value(joint),
+      severity: Value(severity),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+    );
+  }
+
+  factory JointPainCheckInRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return JointPainCheckInRow(
+      id: serializer.fromJson<String>(json['id']),
+      loggedAtMs: serializer.fromJson<int>(json['loggedAtMs']),
+      joint: serializer.fromJson<String>(json['joint']),
+      severity: serializer.fromJson<int>(json['severity']),
+      notes: serializer.fromJson<String?>(json['notes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'loggedAtMs': serializer.toJson<int>(loggedAtMs),
+      'joint': serializer.toJson<String>(joint),
+      'severity': serializer.toJson<int>(severity),
+      'notes': serializer.toJson<String?>(notes),
+    };
+  }
+
+  JointPainCheckInRow copyWith({
+    String? id,
+    int? loggedAtMs,
+    String? joint,
+    int? severity,
+    Value<String?> notes = const Value.absent(),
+  }) => JointPainCheckInRow(
+    id: id ?? this.id,
+    loggedAtMs: loggedAtMs ?? this.loggedAtMs,
+    joint: joint ?? this.joint,
+    severity: severity ?? this.severity,
+    notes: notes.present ? notes.value : this.notes,
+  );
+  JointPainCheckInRow copyWithCompanion(JointPainCheckInsTableCompanion data) {
+    return JointPainCheckInRow(
+      id: data.id.present ? data.id.value : this.id,
+      loggedAtMs: data.loggedAtMs.present
+          ? data.loggedAtMs.value
+          : this.loggedAtMs,
+      joint: data.joint.present ? data.joint.value : this.joint,
+      severity: data.severity.present ? data.severity.value : this.severity,
+      notes: data.notes.present ? data.notes.value : this.notes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JointPainCheckInRow(')
+          ..write('id: $id, ')
+          ..write('loggedAtMs: $loggedAtMs, ')
+          ..write('joint: $joint, ')
+          ..write('severity: $severity, ')
+          ..write('notes: $notes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, loggedAtMs, joint, severity, notes);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is JointPainCheckInRow &&
+          other.id == this.id &&
+          other.loggedAtMs == this.loggedAtMs &&
+          other.joint == this.joint &&
+          other.severity == this.severity &&
+          other.notes == this.notes);
+}
+
+class JointPainCheckInsTableCompanion
+    extends UpdateCompanion<JointPainCheckInRow> {
+  final Value<String> id;
+  final Value<int> loggedAtMs;
+  final Value<String> joint;
+  final Value<int> severity;
+  final Value<String?> notes;
+  final Value<int> rowid;
+  const JointPainCheckInsTableCompanion({
+    this.id = const Value.absent(),
+    this.loggedAtMs = const Value.absent(),
+    this.joint = const Value.absent(),
+    this.severity = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  JointPainCheckInsTableCompanion.insert({
+    required String id,
+    required int loggedAtMs,
+    required String joint,
+    required int severity,
+    this.notes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       loggedAtMs = Value(loggedAtMs),
+       joint = Value(joint),
+       severity = Value(severity);
+  static Insertable<JointPainCheckInRow> custom({
+    Expression<String>? id,
+    Expression<int>? loggedAtMs,
+    Expression<String>? joint,
+    Expression<int>? severity,
+    Expression<String>? notes,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (loggedAtMs != null) 'logged_at_ms': loggedAtMs,
+      if (joint != null) 'joint': joint,
+      if (severity != null) 'severity': severity,
+      if (notes != null) 'notes': notes,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  JointPainCheckInsTableCompanion copyWith({
+    Value<String>? id,
+    Value<int>? loggedAtMs,
+    Value<String>? joint,
+    Value<int>? severity,
+    Value<String?>? notes,
+    Value<int>? rowid,
+  }) {
+    return JointPainCheckInsTableCompanion(
+      id: id ?? this.id,
+      loggedAtMs: loggedAtMs ?? this.loggedAtMs,
+      joint: joint ?? this.joint,
+      severity: severity ?? this.severity,
+      notes: notes ?? this.notes,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (loggedAtMs.present) {
+      map['logged_at_ms'] = Variable<int>(loggedAtMs.value);
+    }
+    if (joint.present) {
+      map['joint'] = Variable<String>(joint.value);
+    }
+    if (severity.present) {
+      map['severity'] = Variable<int>(severity.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JointPainCheckInsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('loggedAtMs: $loggedAtMs, ')
+          ..write('joint: $joint, ')
+          ..write('severity: $severity, ')
+          ..write('notes: $notes, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MobilityDrillCompletionsTableTable extends MobilityDrillCompletionsTable
+    with
+        TableInfo<
+          $MobilityDrillCompletionsTableTable,
+          MobilityDrillCompletionRow
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MobilityDrillCompletionsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _drillIdMeta = const VerificationMeta(
+    'drillId',
+  );
+  @override
+  late final GeneratedColumn<String> drillId = GeneratedColumn<String>(
+    'drill_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _completedAtMsMeta = const VerificationMeta(
+    'completedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> completedAtMs = GeneratedColumn<int>(
+    'completed_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, drillId, completedAtMs];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'mobility_drill_completions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MobilityDrillCompletionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('drill_id')) {
+      context.handle(
+        _drillIdMeta,
+        drillId.isAcceptableOrUnknown(data['drill_id']!, _drillIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_drillIdMeta);
+    }
+    if (data.containsKey('completed_at_ms')) {
+      context.handle(
+        _completedAtMsMeta,
+        completedAtMs.isAcceptableOrUnknown(
+          data['completed_at_ms']!,
+          _completedAtMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_completedAtMsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MobilityDrillCompletionRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MobilityDrillCompletionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      drillId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}drill_id'],
+      )!,
+      completedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}completed_at_ms'],
+      )!,
+    );
+  }
+
+  @override
+  $MobilityDrillCompletionsTableTable createAlias(String alias) {
+    return $MobilityDrillCompletionsTableTable(attachedDatabase, alias);
+  }
+}
+
+class MobilityDrillCompletionRow extends DataClass
+    implements Insertable<MobilityDrillCompletionRow> {
+  final String id;
+  final String drillId;
+  final int completedAtMs;
+  const MobilityDrillCompletionRow({
+    required this.id,
+    required this.drillId,
+    required this.completedAtMs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['drill_id'] = Variable<String>(drillId);
+    map['completed_at_ms'] = Variable<int>(completedAtMs);
+    return map;
+  }
+
+  MobilityDrillCompletionsTableCompanion toCompanion(bool nullToAbsent) {
+    return MobilityDrillCompletionsTableCompanion(
+      id: Value(id),
+      drillId: Value(drillId),
+      completedAtMs: Value(completedAtMs),
+    );
+  }
+
+  factory MobilityDrillCompletionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MobilityDrillCompletionRow(
+      id: serializer.fromJson<String>(json['id']),
+      drillId: serializer.fromJson<String>(json['drillId']),
+      completedAtMs: serializer.fromJson<int>(json['completedAtMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'drillId': serializer.toJson<String>(drillId),
+      'completedAtMs': serializer.toJson<int>(completedAtMs),
+    };
+  }
+
+  MobilityDrillCompletionRow copyWith({
+    String? id,
+    String? drillId,
+    int? completedAtMs,
+  }) => MobilityDrillCompletionRow(
+    id: id ?? this.id,
+    drillId: drillId ?? this.drillId,
+    completedAtMs: completedAtMs ?? this.completedAtMs,
+  );
+  MobilityDrillCompletionRow copyWithCompanion(
+    MobilityDrillCompletionsTableCompanion data,
+  ) {
+    return MobilityDrillCompletionRow(
+      id: data.id.present ? data.id.value : this.id,
+      drillId: data.drillId.present ? data.drillId.value : this.drillId,
+      completedAtMs: data.completedAtMs.present
+          ? data.completedAtMs.value
+          : this.completedAtMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MobilityDrillCompletionRow(')
+          ..write('id: $id, ')
+          ..write('drillId: $drillId, ')
+          ..write('completedAtMs: $completedAtMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, drillId, completedAtMs);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MobilityDrillCompletionRow &&
+          other.id == this.id &&
+          other.drillId == this.drillId &&
+          other.completedAtMs == this.completedAtMs);
+}
+
+class MobilityDrillCompletionsTableCompanion
+    extends UpdateCompanion<MobilityDrillCompletionRow> {
+  final Value<String> id;
+  final Value<String> drillId;
+  final Value<int> completedAtMs;
+  final Value<int> rowid;
+  const MobilityDrillCompletionsTableCompanion({
+    this.id = const Value.absent(),
+    this.drillId = const Value.absent(),
+    this.completedAtMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MobilityDrillCompletionsTableCompanion.insert({
+    required String id,
+    required String drillId,
+    required int completedAtMs,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       drillId = Value(drillId),
+       completedAtMs = Value(completedAtMs);
+  static Insertable<MobilityDrillCompletionRow> custom({
+    Expression<String>? id,
+    Expression<String>? drillId,
+    Expression<int>? completedAtMs,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (drillId != null) 'drill_id': drillId,
+      if (completedAtMs != null) 'completed_at_ms': completedAtMs,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MobilityDrillCompletionsTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? drillId,
+    Value<int>? completedAtMs,
+    Value<int>? rowid,
+  }) {
+    return MobilityDrillCompletionsTableCompanion(
+      id: id ?? this.id,
+      drillId: drillId ?? this.drillId,
+      completedAtMs: completedAtMs ?? this.completedAtMs,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (drillId.present) {
+      map['drill_id'] = Variable<String>(drillId.value);
+    }
+    if (completedAtMs.present) {
+      map['completed_at_ms'] = Variable<int>(completedAtMs.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MobilityDrillCompletionsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('drillId: $drillId, ')
+          ..write('completedAtMs: $completedAtMs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncMetadataTableTable extends SyncMetadataTable
+    with TableInfo<$SyncMetadataTableTable, SyncMetadataRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncMetadataTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueJsonMeta = const VerificationMeta(
+    'valueJson',
+  );
+  @override
+  late final GeneratedColumn<String> valueJson = GeneratedColumn<String>(
+    'value_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, valueJson, updatedAtMs];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_metadata';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncMetadataRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value_json')) {
+      context.handle(
+        _valueJsonMeta,
+        valueJson.isAcceptableOrUnknown(data['value_json']!, _valueJsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueJsonMeta);
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  SyncMetadataRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncMetadataRow(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      valueJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value_json'],
+      )!,
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncMetadataTableTable createAlias(String alias) {
+    return $SyncMetadataTableTable(attachedDatabase, alias);
+  }
+}
+
+class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
+  final String key;
+  final String valueJson;
+  final int updatedAtMs;
+  const SyncMetadataRow({
+    required this.key,
+    required this.valueJson,
+    required this.updatedAtMs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value_json'] = Variable<String>(valueJson);
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    return map;
+  }
+
+  SyncMetadataTableCompanion toCompanion(bool nullToAbsent) {
+    return SyncMetadataTableCompanion(
+      key: Value(key),
+      valueJson: Value(valueJson),
+      updatedAtMs: Value(updatedAtMs),
+    );
+  }
+
+  factory SyncMetadataRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncMetadataRow(
+      key: serializer.fromJson<String>(json['key']),
+      valueJson: serializer.fromJson<String>(json['valueJson']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'valueJson': serializer.toJson<String>(valueJson),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+    };
+  }
+
+  SyncMetadataRow copyWith({
+    String? key,
+    String? valueJson,
+    int? updatedAtMs,
+  }) => SyncMetadataRow(
+    key: key ?? this.key,
+    valueJson: valueJson ?? this.valueJson,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+  );
+  SyncMetadataRow copyWithCompanion(SyncMetadataTableCompanion data) {
+    return SyncMetadataRow(
+      key: data.key.present ? data.key.value : this.key,
+      valueJson: data.valueJson.present ? data.valueJson.value : this.valueJson,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncMetadataRow(')
+          ..write('key: $key, ')
+          ..write('valueJson: $valueJson, ')
+          ..write('updatedAtMs: $updatedAtMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, valueJson, updatedAtMs);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncMetadataRow &&
+          other.key == this.key &&
+          other.valueJson == this.valueJson &&
+          other.updatedAtMs == this.updatedAtMs);
+}
+
+class SyncMetadataTableCompanion extends UpdateCompanion<SyncMetadataRow> {
+  final Value<String> key;
+  final Value<String> valueJson;
+  final Value<int> updatedAtMs;
+  final Value<int> rowid;
+  const SyncMetadataTableCompanion({
+    this.key = const Value.absent(),
+    this.valueJson = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncMetadataTableCompanion.insert({
+    required String key,
+    required String valueJson,
+    required int updatedAtMs,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       valueJson = Value(valueJson),
+       updatedAtMs = Value(updatedAtMs);
+  static Insertable<SyncMetadataRow> custom({
+    Expression<String>? key,
+    Expression<String>? valueJson,
+    Expression<int>? updatedAtMs,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (valueJson != null) 'value_json': valueJson,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncMetadataTableCompanion copyWith({
+    Value<String>? key,
+    Value<String>? valueJson,
+    Value<int>? updatedAtMs,
+    Value<int>? rowid,
+  }) {
+    return SyncMetadataTableCompanion(
+      key: key ?? this.key,
+      valueJson: valueJson ?? this.valueJson,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (valueJson.present) {
+      map['value_json'] = Variable<String>(valueJson.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncMetadataTableCompanion(')
+          ..write('key: $key, ')
+          ..write('valueJson: $valueJson, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -9268,6 +10186,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $DailyActivitiesTableTable(this);
   late final $HealthSnapshotsTableTable healthSnapshotsTable =
       $HealthSnapshotsTableTable(this);
+  late final $JointPainCheckInsTableTable jointPainCheckInsTable =
+      $JointPainCheckInsTableTable(this);
+  late final $MobilityDrillCompletionsTableTable mobilityDrillCompletionsTable =
+      $MobilityDrillCompletionsTableTable(this);
+  late final $SyncMetadataTableTable syncMetadataTable =
+      $SyncMetadataTableTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -9291,6 +10215,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     cardioSessionsTable,
     dailyActivitiesTable,
     healthSnapshotsTable,
+    jointPainCheckInsTable,
+    mobilityDrillCompletionsTable,
+    syncMetadataTable,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -16264,6 +17191,616 @@ typedef $$HealthSnapshotsTableTableProcessedTableManager =
       HealthSnapshotRow,
       PrefetchHooks Function()
     >;
+typedef $$JointPainCheckInsTableTableCreateCompanionBuilder =
+    JointPainCheckInsTableCompanion Function({
+      required String id,
+      required int loggedAtMs,
+      required String joint,
+      required int severity,
+      Value<String?> notes,
+      Value<int> rowid,
+    });
+typedef $$JointPainCheckInsTableTableUpdateCompanionBuilder =
+    JointPainCheckInsTableCompanion Function({
+      Value<String> id,
+      Value<int> loggedAtMs,
+      Value<String> joint,
+      Value<int> severity,
+      Value<String?> notes,
+      Value<int> rowid,
+    });
+
+class $$JointPainCheckInsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $JointPainCheckInsTableTable> {
+  $$JointPainCheckInsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get loggedAtMs => $composableBuilder(
+    column: $table.loggedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get joint => $composableBuilder(
+    column: $table.joint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get severity => $composableBuilder(
+    column: $table.severity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$JointPainCheckInsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $JointPainCheckInsTableTable> {
+  $$JointPainCheckInsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get loggedAtMs => $composableBuilder(
+    column: $table.loggedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get joint => $composableBuilder(
+    column: $table.joint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get severity => $composableBuilder(
+    column: $table.severity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$JointPainCheckInsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $JointPainCheckInsTableTable> {
+  $$JointPainCheckInsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get loggedAtMs => $composableBuilder(
+    column: $table.loggedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get joint =>
+      $composableBuilder(column: $table.joint, builder: (column) => column);
+
+  GeneratedColumn<int> get severity =>
+      $composableBuilder(column: $table.severity, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+}
+
+class $$JointPainCheckInsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $JointPainCheckInsTableTable,
+          JointPainCheckInRow,
+          $$JointPainCheckInsTableTableFilterComposer,
+          $$JointPainCheckInsTableTableOrderingComposer,
+          $$JointPainCheckInsTableTableAnnotationComposer,
+          $$JointPainCheckInsTableTableCreateCompanionBuilder,
+          $$JointPainCheckInsTableTableUpdateCompanionBuilder,
+          (
+            JointPainCheckInRow,
+            BaseReferences<
+              _$AppDatabase,
+              $JointPainCheckInsTableTable,
+              JointPainCheckInRow
+            >,
+          ),
+          JointPainCheckInRow,
+          PrefetchHooks Function()
+        > {
+  $$JointPainCheckInsTableTableTableManager(
+    _$AppDatabase db,
+    $JointPainCheckInsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$JointPainCheckInsTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$JointPainCheckInsTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$JointPainCheckInsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<int> loggedAtMs = const Value.absent(),
+                Value<String> joint = const Value.absent(),
+                Value<int> severity = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => JointPainCheckInsTableCompanion(
+                id: id,
+                loggedAtMs: loggedAtMs,
+                joint: joint,
+                severity: severity,
+                notes: notes,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required int loggedAtMs,
+                required String joint,
+                required int severity,
+                Value<String?> notes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => JointPainCheckInsTableCompanion.insert(
+                id: id,
+                loggedAtMs: loggedAtMs,
+                joint: joint,
+                severity: severity,
+                notes: notes,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $JointPainCheckInsTableTable,
+                    JointPainCheckInRow
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $JointPainCheckInsTableTable,
+                    JointPainCheckInRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$JointPainCheckInsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $JointPainCheckInsTableTable,
+      JointPainCheckInRow,
+      $$JointPainCheckInsTableTableFilterComposer,
+      $$JointPainCheckInsTableTableOrderingComposer,
+      $$JointPainCheckInsTableTableAnnotationComposer,
+      $$JointPainCheckInsTableTableCreateCompanionBuilder,
+      $$JointPainCheckInsTableTableUpdateCompanionBuilder,
+      (
+        JointPainCheckInRow,
+        BaseReferences<
+          _$AppDatabase,
+          $JointPainCheckInsTableTable,
+          JointPainCheckInRow
+        >,
+      ),
+      JointPainCheckInRow,
+      PrefetchHooks Function()
+    >;
+typedef $$MobilityDrillCompletionsTableTableCreateCompanionBuilder =
+    MobilityDrillCompletionsTableCompanion Function({
+      required String id,
+      required String drillId,
+      required int completedAtMs,
+      Value<int> rowid,
+    });
+typedef $$MobilityDrillCompletionsTableTableUpdateCompanionBuilder =
+    MobilityDrillCompletionsTableCompanion Function({
+      Value<String> id,
+      Value<String> drillId,
+      Value<int> completedAtMs,
+      Value<int> rowid,
+    });
+
+class $$MobilityDrillCompletionsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $MobilityDrillCompletionsTableTable> {
+  $$MobilityDrillCompletionsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get drillId => $composableBuilder(
+    column: $table.drillId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get completedAtMs => $composableBuilder(
+    column: $table.completedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MobilityDrillCompletionsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $MobilityDrillCompletionsTableTable> {
+  $$MobilityDrillCompletionsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get drillId => $composableBuilder(
+    column: $table.drillId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get completedAtMs => $composableBuilder(
+    column: $table.completedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MobilityDrillCompletionsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MobilityDrillCompletionsTableTable> {
+  $$MobilityDrillCompletionsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get drillId =>
+      $composableBuilder(column: $table.drillId, builder: (column) => column);
+
+  GeneratedColumn<int> get completedAtMs => $composableBuilder(
+    column: $table.completedAtMs,
+    builder: (column) => column,
+  );
+}
+
+class $$MobilityDrillCompletionsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MobilityDrillCompletionsTableTable,
+          MobilityDrillCompletionRow,
+          $$MobilityDrillCompletionsTableTableFilterComposer,
+          $$MobilityDrillCompletionsTableTableOrderingComposer,
+          $$MobilityDrillCompletionsTableTableAnnotationComposer,
+          $$MobilityDrillCompletionsTableTableCreateCompanionBuilder,
+          $$MobilityDrillCompletionsTableTableUpdateCompanionBuilder,
+          (
+            MobilityDrillCompletionRow,
+            BaseReferences<
+              _$AppDatabase,
+              $MobilityDrillCompletionsTableTable,
+              MobilityDrillCompletionRow
+            >,
+          ),
+          MobilityDrillCompletionRow,
+          PrefetchHooks Function()
+        > {
+  $$MobilityDrillCompletionsTableTableTableManager(
+    _$AppDatabase db,
+    $MobilityDrillCompletionsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MobilityDrillCompletionsTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$MobilityDrillCompletionsTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$MobilityDrillCompletionsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> drillId = const Value.absent(),
+                Value<int> completedAtMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MobilityDrillCompletionsTableCompanion(
+                id: id,
+                drillId: drillId,
+                completedAtMs: completedAtMs,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String drillId,
+                required int completedAtMs,
+                Value<int> rowid = const Value.absent(),
+              }) => MobilityDrillCompletionsTableCompanion.insert(
+                id: id,
+                drillId: drillId,
+                completedAtMs: completedAtMs,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $MobilityDrillCompletionsTableTable,
+                    MobilityDrillCompletionRow
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MobilityDrillCompletionsTableTable,
+                    MobilityDrillCompletionRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MobilityDrillCompletionsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MobilityDrillCompletionsTableTable,
+      MobilityDrillCompletionRow,
+      $$MobilityDrillCompletionsTableTableFilterComposer,
+      $$MobilityDrillCompletionsTableTableOrderingComposer,
+      $$MobilityDrillCompletionsTableTableAnnotationComposer,
+      $$MobilityDrillCompletionsTableTableCreateCompanionBuilder,
+      $$MobilityDrillCompletionsTableTableUpdateCompanionBuilder,
+      (
+        MobilityDrillCompletionRow,
+        BaseReferences<
+          _$AppDatabase,
+          $MobilityDrillCompletionsTableTable,
+          MobilityDrillCompletionRow
+        >,
+      ),
+      MobilityDrillCompletionRow,
+      PrefetchHooks Function()
+    >;
+typedef $$SyncMetadataTableTableCreateCompanionBuilder =
+    SyncMetadataTableCompanion Function({
+      required String key,
+      required String valueJson,
+      required int updatedAtMs,
+      Value<int> rowid,
+    });
+typedef $$SyncMetadataTableTableUpdateCompanionBuilder =
+    SyncMetadataTableCompanion Function({
+      Value<String> key,
+      Value<String> valueJson,
+      Value<int> updatedAtMs,
+      Value<int> rowid,
+    });
+
+class $$SyncMetadataTableTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncMetadataTableTable> {
+  $$SyncMetadataTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get valueJson => $composableBuilder(
+    column: $table.valueJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncMetadataTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncMetadataTableTable> {
+  $$SyncMetadataTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get valueJson => $composableBuilder(
+    column: $table.valueJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncMetadataTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncMetadataTableTable> {
+  $$SyncMetadataTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get valueJson =>
+      $composableBuilder(column: $table.valueJson, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+}
+
+class $$SyncMetadataTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncMetadataTableTable,
+          SyncMetadataRow,
+          $$SyncMetadataTableTableFilterComposer,
+          $$SyncMetadataTableTableOrderingComposer,
+          $$SyncMetadataTableTableAnnotationComposer,
+          $$SyncMetadataTableTableCreateCompanionBuilder,
+          $$SyncMetadataTableTableUpdateCompanionBuilder,
+          (
+            SyncMetadataRow,
+            BaseReferences<
+              _$AppDatabase,
+              $SyncMetadataTableTable,
+              SyncMetadataRow
+            >,
+          ),
+          SyncMetadataRow,
+          PrefetchHooks Function()
+        > {
+  $$SyncMetadataTableTableTableManager(
+    _$AppDatabase db,
+    $SyncMetadataTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncMetadataTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncMetadataTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncMetadataTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> valueJson = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncMetadataTableCompanion(
+                key: key,
+                valueJson: valueJson,
+                updatedAtMs: updatedAtMs,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String valueJson,
+                required int updatedAtMs,
+                Value<int> rowid = const Value.absent(),
+              }) => SyncMetadataTableCompanion.insert(
+                key: key,
+                valueJson: valueJson,
+                updatedAtMs: updatedAtMs,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncMetadataTableTable, SyncMetadataRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SyncMetadataTableTable,
+                    SyncMetadataRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncMetadataTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncMetadataTableTable,
+      SyncMetadataRow,
+      $$SyncMetadataTableTableFilterComposer,
+      $$SyncMetadataTableTableOrderingComposer,
+      $$SyncMetadataTableTableAnnotationComposer,
+      $$SyncMetadataTableTableCreateCompanionBuilder,
+      $$SyncMetadataTableTableUpdateCompanionBuilder,
+      (
+        SyncMetadataRow,
+        BaseReferences<_$AppDatabase, $SyncMetadataTableTable, SyncMetadataRow>,
+      ),
+      SyncMetadataRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -16311,4 +17848,17 @@ class $AppDatabaseManager {
       $$DailyActivitiesTableTableTableManager(_db, _db.dailyActivitiesTable);
   $$HealthSnapshotsTableTableTableManager get healthSnapshotsTable =>
       $$HealthSnapshotsTableTableTableManager(_db, _db.healthSnapshotsTable);
+  $$JointPainCheckInsTableTableTableManager get jointPainCheckInsTable =>
+      $$JointPainCheckInsTableTableTableManager(
+        _db,
+        _db.jointPainCheckInsTable,
+      );
+  $$MobilityDrillCompletionsTableTableTableManager
+  get mobilityDrillCompletionsTable =>
+      $$MobilityDrillCompletionsTableTableTableManager(
+        _db,
+        _db.mobilityDrillCompletionsTable,
+      );
+  $$SyncMetadataTableTableTableManager get syncMetadataTable =>
+      $$SyncMetadataTableTableTableManager(_db, _db.syncMetadataTable);
 }

@@ -741,9 +741,9 @@ void main() {
       expect(await target.cardioRepository.watchDailyActivities().first, isEmpty);
     });
 
-    test('exports and imports v3 payload with all Phase 1, 2 & 3 data intact',
+    test('exports and imports v4 payload with all Phase 1, 2 & 3 data intact',
         () async {
-      expect(JsonBackupRepository.currentBackupVersion, 3);
+      expect(JsonBackupRepository.currentBackupVersion, 4);
 
       final source = await DataLayerBundle.openInMemory();
       addTearDown(source.dispose);
@@ -917,7 +917,7 @@ void main() {
       final jsonStr = await source.backupRepository.exportAllToJson();
       final decoded = jsonDecode(jsonStr) as Map<String, dynamic>;
       expect(decoded['app'], 'strive');
-      expect(decoded['backupVersion'], 3);
+      expect(decoded['backupVersion'], 4);
 
       // Import into fresh target bundle
       final target = await DataLayerBundle.openInMemory();

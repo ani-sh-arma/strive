@@ -31,6 +31,9 @@ part 'app_database.g.dart';
     CardioSessionsTable,
     DailyActivitiesTable,
     HealthSnapshotsTable,
+    JointPainCheckInsTable,
+    MobilityDrillCompletionsTable,
+    SyncMetadataTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -49,7 +52,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.inMemory() => AppDatabase(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -77,6 +80,11 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(cardioSessionsTable);
             await m.createTable(dailyActivitiesTable);
             await m.createTable(healthSnapshotsTable);
+          }
+          if (from < 4) {
+            await m.createTable(jointPainCheckInsTable);
+            await m.createTable(mobilityDrillCompletionsTable);
+            await m.createTable(syncMetadataTable);
           }
         },
         beforeOpen: (details) async {

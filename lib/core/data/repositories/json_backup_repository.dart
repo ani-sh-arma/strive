@@ -8,6 +8,7 @@ import '../../domain/entities/anatomy_entities.dart';
 import '../../domain/entities/body_metrics_entities.dart';
 import '../../domain/entities/cardio_entities.dart';
 import '../../domain/entities/health_sync_entities.dart';
+import '../../domain/entities/mobility_entities.dart';
 import '../../domain/entities/nutrition_entities.dart';
 import '../../domain/entities/preferences_entities.dart';
 import '../../domain/entities/workout_entities.dart';
@@ -23,7 +24,7 @@ class JsonBackupRepository implements BackupRepository {
     required this._preferencesRepository,
   });
 
-  static const int currentBackupVersion = 3;
+  static const int currentBackupVersion = 4;
   static const Set<String> _supportedAppIds = {'strive', 'myoforge'};
 
   final AppDatabase _db;
@@ -109,6 +110,15 @@ class JsonBackupRepository implements BackupRepository {
     final healthRows = await (_db.select(_db.healthSnapshotsTable)
           ..orderBy([(t) => OrderingTerm.asc(t.dateMs)]))
         .get();
+
+    // Phase 4 datasets.
+    final jointCheckInRows = await (_db.select(_db.jointPainCheckInsTable)
+          ..orderBy([(t) => OrderingTerm.asc(t.loggedAtMs)]))
+        .get();
+    final drillCompletionRows =
+        await (_db.select(_db.mobilityDrillCompletionsTable)
+              ..orderBy([(t) => OrderingTerm.asc(t.completedAtMs)]))
+            .get();
 
     final payload = <String, dynamic>{
       'app': AppBrand.backupAppId,
@@ -313,6 +323,24 @@ class JsonBackupRepository implements BackupRepository {
             'syncedAtMs': row.syncedAtMs,
           },
       ],
+      'jointPainCheckIns': [
+        for (final row in jointCheckInRows)
+          {
+            'id': row.id,
+            'loggedAtMs': row.loggedAtMs,
+            'joint': row.joint,
+            'severity': row.severity,
+            'notes': row.notes,
+          },
+      ],
+      'mobilityDrillCompletions': [
+        for (final row in drillCompletionRows)
+          {
+            'id': row.id,
+            'drillId': row.drillId,
+            'completedAtMs': row.completedAtMs,
+          },
+      ],
     };
 
     return const JsonEncoder.withIndent('  ').convert(payload);
@@ -352,6 +380,11 @@ class JsonBackupRepository implements BackupRepository {
     final dailyActivities = _asListOfMaps(decoded['dailyActivities']);
     final healthSnapshots = _asListOfMaps(decoded['healthSnapshots']);
 
+    // Phase 4 payloads default gracefully to empty for v1, v2, and v3 imports.
+    final jointPainCheckIns = _asListOfMaps(decoded['jointPainCheckIns']);
+    final mobilityDrillCompletions =
+        _asListOfMaps(decoded['mobilityDrillCompletions']);
+
     await _db.transaction(() async {
       // Clear user-owned tables in FK-safe order while keeping built-in seeds.
       await _db.delete(_db.xpEventsTable).go();
@@ -372,6 +405,9 @@ class JsonBackupRepository implements BackupRepository {
       await _db.delete(_db.cardioSessionsTable).go();
       await _db.delete(_db.dailyActivitiesTable).go();
       await _db.delete(_db.healthSnapshotsTable).go();
+
+      await _db.delete(_db.jointPainCheckInsTable).go();
+      await _db.delete(_db.mobilityDrillCompletionsTable).go();
 
       // Lookup canonical sub-muscles for FK-safe weight import.
       final validSubMuscleIds =
@@ -810,9 +846,47 @@ class JsonBackupRepository implements BackupRepository {
               ),
             );
       }
+
+      // 14. Restore Phase 4: Joint pain check-ins.
+      for (final row in jointPainCheckIns) {
+        final id = row['id'] as String?;
+        final loggedAtMs = (row['loggedAtMs'] as num?)?.toInt();
+        final severity = (row['severity'] as num?)?.toInt();
+        if (id == null || loggedAtMs == null || severity == null) continue;
+        await _db.into(_db.jointPainCheckInsTable).insertOnConflictUpdate(
+              JointPainCheckInsTableCompanion.insert(
+                id: id,
+                loggedAtMs: loggedAtMs,
+                joint: _validEnumName(
+                  JointArea.values,
+                  row['joint'],
+                  JointArea.shoulder.name,
+                ),
+                severity: severity.clamp(1, 5),
+                notes: Value(row['notes'] as String?),
+              ),
+            );
+      }
+
+      // 15. Restore Phase 4: Mobility drill completions.
+      for (final row in mobilityDrillCompletions) {
+        final id = row['id'] as String?;
+        final drillId = row['drillId'] as String?;
+        final completedAtMs = (row['completedAtMs'] as num?)?.toInt();
+        if (id == null || drillId == null || completedAtMs == null) continue;
+        await _db
+            .into(_db.mobilityDrillCompletionsTable)
+            .insertOnConflictUpdate(
+              MobilityDrillCompletionsTableCompanion.insert(
+                id: id,
+                drillId: drillId,
+                completedAtMs: completedAtMs,
+              ),
+            );
+      }
     });
 
-    // 14. Restore user preferences after database transaction succeeds.
+    // 16. Restore user preferences after database transaction succeeds.
     if (rawPrefs is Map<String, dynamic>) {
       await _preferencesRepository.updatePreferences(
         UserPreferences.fromJson(rawPrefs),
