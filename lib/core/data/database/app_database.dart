@@ -22,6 +22,15 @@ part 'app_database.g.dart';
     WorkoutSessionsTable,
     LoggedSetsTable,
     XpEventsTable,
+    NutritionEntriesTable,
+    DailyWaterLogsTable,
+    MacroTargetsTable,
+    BodyWeightLogsTable,
+    BodyMeasurementLogsTable,
+    ProgressPhotosTable,
+    CardioSessionsTable,
+    DailyActivitiesTable,
+    HealthSnapshotsTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -40,7 +49,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.inMemory() => AppDatabase(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -57,6 +66,17 @@ class AppDatabase extends _$AppDatabase {
               routineExercisesTable,
               routineExercisesTable.supersetGroupId,
             );
+          }
+          if (from < 3) {
+            await m.createTable(nutritionEntriesTable);
+            await m.createTable(dailyWaterLogsTable);
+            await m.createTable(macroTargetsTable);
+            await m.createTable(bodyWeightLogsTable);
+            await m.createTable(bodyMeasurementLogsTable);
+            await m.createTable(progressPhotosTable);
+            await m.createTable(cardioSessionsTable);
+            await m.createTable(dailyActivitiesTable);
+            await m.createTable(healthSnapshotsTable);
           }
         },
         beforeOpen: (details) async {

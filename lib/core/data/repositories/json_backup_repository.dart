@@ -5,11 +5,16 @@ import 'package:drift/drift.dart';
 import '../../../app/app_brand.dart';
 import '../../domain/entities/analytics_entities.dart';
 import '../../domain/entities/anatomy_entities.dart';
+import '../../domain/entities/body_metrics_entities.dart';
+import '../../domain/entities/cardio_entities.dart';
+import '../../domain/entities/health_sync_entities.dart';
+import '../../domain/entities/nutrition_entities.dart';
 import '../../domain/entities/preferences_entities.dart';
 import '../../domain/entities/workout_entities.dart';
 import '../../repositories/backup_repository.dart';
 import '../../repositories/preferences_repository.dart';
 import '../database/app_database.dart';
+import 'drift_nutrition_repository.dart';
 
 /// Versioned JSON backup/restore implementation of [BackupRepository].
 class JsonBackupRepository implements BackupRepository {
@@ -18,7 +23,7 @@ class JsonBackupRepository implements BackupRepository {
     required this._preferencesRepository,
   });
 
-  static const int currentBackupVersion = 2;
+  static const int currentBackupVersion = 3;
   static const Set<String> _supportedAppIds = {'strive', 'myoforge'};
 
   final AppDatabase _db;
@@ -74,6 +79,35 @@ class JsonBackupRepository implements BackupRepository {
 
     final xpRows = await (_db.select(_db.xpEventsTable)
           ..orderBy([(t) => OrderingTerm.asc(t.createdAtMs)]))
+        .get();
+
+    // Phase 3 datasets.
+    final macroTargetRow = await (_db.select(_db.macroTargetsTable)
+          ..where((t) => t.id.equals(DriftNutritionRepository.defaultTargetsId)))
+        .getSingleOrNull();
+    final nutritionRows = await (_db.select(_db.nutritionEntriesTable)
+          ..orderBy([(t) => OrderingTerm.asc(t.loggedAtMs)]))
+        .get();
+    final waterRows = await (_db.select(_db.dailyWaterLogsTable)
+          ..orderBy([(t) => OrderingTerm.asc(t.dayKey)]))
+        .get();
+    final weightRows = await (_db.select(_db.bodyWeightLogsTable)
+          ..orderBy([(t) => OrderingTerm.asc(t.loggedAtMs)]))
+        .get();
+    final measurementRows = await (_db.select(_db.bodyMeasurementLogsTable)
+          ..orderBy([(t) => OrderingTerm.asc(t.loggedAtMs)]))
+        .get();
+    final photoRows = await (_db.select(_db.progressPhotosTable)
+          ..orderBy([(t) => OrderingTerm.asc(t.capturedAtMs)]))
+        .get();
+    final cardioRows = await (_db.select(_db.cardioSessionsTable)
+          ..orderBy([(t) => OrderingTerm.asc(t.startedAtMs)]))
+        .get();
+    final activityRows = await (_db.select(_db.dailyActivitiesTable)
+          ..orderBy([(t) => OrderingTerm.asc(t.dateMs)]))
+        .get();
+    final healthRows = await (_db.select(_db.healthSnapshotsTable)
+          ..orderBy([(t) => OrderingTerm.asc(t.dateMs)]))
         .get();
 
     final payload = <String, dynamic>{
@@ -165,6 +199,120 @@ class JsonBackupRepository implements BackupRepository {
             'sessionId': xp.sessionId,
           },
       ],
+      'macroTargets': macroTargetRow == null
+          ? null
+          : {
+              'id': macroTargetRow.id,
+              'caloriesKcal': macroTargetRow.caloriesKcal,
+              'proteinG': macroTargetRow.proteinG,
+              'carbsG': macroTargetRow.carbsG,
+              'fatG': macroTargetRow.fatG,
+              'waterMl': macroTargetRow.waterMl,
+            },
+      'nutritionEntries': [
+        for (final entry in nutritionRows)
+          {
+            'id': entry.id,
+            'loggedAtMs': entry.loggedAtMs,
+            'mealType': entry.mealType,
+            'name': entry.name,
+            'caloriesKcal': entry.caloriesKcal,
+            'proteinG': entry.proteinG,
+            'carbsG': entry.carbsG,
+            'fatG': entry.fatG,
+            'fiberG': entry.fiberG,
+            'notes': entry.notes,
+          },
+      ],
+      'waterLogs': [
+        for (final row in waterRows)
+          {
+            'dayKey': row.dayKey,
+            'waterMl': row.waterMl,
+          },
+      ],
+      'bodyWeightLogs': [
+        for (final row in weightRows)
+          {
+            'id': row.id,
+            'loggedAtMs': row.loggedAtMs,
+            'weightKg': row.weightKg,
+            'bodyFatPercent': row.bodyFatPercent,
+            'notes': row.notes,
+          },
+      ],
+      'bodyMeasurements': [
+        for (final row in measurementRows)
+          {
+            'id': row.id,
+            'loggedAtMs': row.loggedAtMs,
+            'waistCm': row.waistCm,
+            'chestCm': row.chestCm,
+            'shouldersCm': row.shouldersCm,
+            'leftArmCm': row.leftArmCm,
+            'rightArmCm': row.rightArmCm,
+            'leftThighCm': row.leftThighCm,
+            'rightThighCm': row.rightThighCm,
+            'hipsCm': row.hipsCm,
+            'neckCm': row.neckCm,
+            'calvesCm': row.calvesCm,
+            'notes': row.notes,
+          },
+      ],
+      'progressPhotos': [
+        for (final row in photoRows)
+          {
+            'id': row.id,
+            'capturedAtMs': row.capturedAtMs,
+            'pose': row.pose,
+            'localPath': row.localPath,
+            'weightKgSnapshot': row.weightKgSnapshot,
+            'notes': row.notes,
+          },
+      ],
+      'cardioSessions': [
+        for (final row in cardioRows)
+          {
+            'id': row.id,
+            'startedAtMs': row.startedAtMs,
+            'durationSeconds': row.durationSeconds,
+            'modality': row.modality,
+            'zone': row.zone,
+            'distanceKm': row.distanceKm,
+            'caloriesKcal': row.caloriesKcal,
+            'avgHeartRateBpm': row.avgHeartRateBpm,
+            'notes': row.notes,
+          },
+      ],
+      'dailyActivities': [
+        for (final row in activityRows)
+          {
+            'dayKey': row.dayKey,
+            'dateMs': row.dateMs,
+            'steps': row.steps,
+            'activeCaloriesKcal': row.activeCaloriesKcal,
+            'stepGoal': row.stepGoal,
+            'source': row.source,
+          },
+      ],
+      'healthSnapshots': [
+        for (final row in healthRows)
+          {
+            'id': row.id,
+            'dateMs': row.dateMs,
+            'sleepTotalHours': row.sleepTotalHours,
+            'sleepDeepHours': row.sleepDeepHours,
+            'sleepRemHours': row.sleepRemHours,
+            'sleepEfficiencyPercent': row.sleepEfficiencyPercent,
+            'hrvRmssdMs': row.hrvRmssdMs,
+            'hrvRecordedAtMs': row.hrvRecordedAtMs,
+            'restingHeartRateBpm': row.restingHeartRateBpm,
+            'steps': row.steps,
+            'activeEnergyKcal': row.activeEnergyKcal,
+            'source': row.source,
+            'syncedAtMs': row.syncedAtMs,
+          },
+      ],
     };
 
     return const JsonEncoder.withIndent('  ').convert(payload);
@@ -193,6 +341,17 @@ class JsonBackupRepository implements BackupRepository {
     final xpEvents = _asListOfMaps(decoded['xpEvents']);
     final rawPrefs = decoded['preferences'];
 
+    // Phase 3 payloads default gracefully to empty/null for v1 and v2 imports.
+    final rawMacroTargets = decoded['macroTargets'];
+    final nutritionEntries = _asListOfMaps(decoded['nutritionEntries']);
+    final waterLogs = _asListOfMaps(decoded['waterLogs']);
+    final bodyWeightLogs = _asListOfMaps(decoded['bodyWeightLogs']);
+    final bodyMeasurements = _asListOfMaps(decoded['bodyMeasurements']);
+    final progressPhotos = _asListOfMaps(decoded['progressPhotos']);
+    final cardioSessions = _asListOfMaps(decoded['cardioSessions']);
+    final dailyActivities = _asListOfMaps(decoded['dailyActivities']);
+    final healthSnapshots = _asListOfMaps(decoded['healthSnapshots']);
+
     await _db.transaction(() async {
       // Clear user-owned tables in FK-safe order while keeping built-in seeds.
       await _db.delete(_db.xpEventsTable).go();
@@ -203,6 +362,16 @@ class JsonBackupRepository implements BackupRepository {
       await (_db.delete(_db.exercisesTable)
             ..where((t) => t.isCustom.equals(true)))
           .go();
+
+      await _db.delete(_db.nutritionEntriesTable).go();
+      await _db.delete(_db.dailyWaterLogsTable).go();
+      await _db.delete(_db.macroTargetsTable).go();
+      await _db.delete(_db.bodyWeightLogsTable).go();
+      await _db.delete(_db.bodyMeasurementLogsTable).go();
+      await _db.delete(_db.progressPhotosTable).go();
+      await _db.delete(_db.cardioSessionsTable).go();
+      await _db.delete(_db.dailyActivitiesTable).go();
+      await _db.delete(_db.healthSnapshotsTable).go();
 
       // Lookup canonical sub-muscles for FK-safe weight import.
       final validSubMuscleIds =
@@ -413,9 +582,237 @@ class JsonBackupRepository implements BackupRepository {
               ),
             );
       }
+
+      // 5. Restore Phase 3: Macro targets.
+      if (rawMacroTargets is Map<String, dynamic>) {
+        final calories = (rawMacroTargets['caloriesKcal'] as num?)?.toDouble();
+        final protein = (rawMacroTargets['proteinG'] as num?)?.toDouble();
+        final carbs = (rawMacroTargets['carbsG'] as num?)?.toDouble();
+        final fat = (rawMacroTargets['fatG'] as num?)?.toDouble();
+        final water = (rawMacroTargets['waterMl'] as num?)?.toInt();
+        if (calories != null &&
+            protein != null &&
+            carbs != null &&
+            fat != null &&
+            water != null) {
+          await _db.into(_db.macroTargetsTable).insertOnConflictUpdate(
+                MacroTargetsTableCompanion.insert(
+                  id: DriftNutritionRepository.defaultTargetsId,
+                  caloriesKcal: calories,
+                  proteinG: protein,
+                  carbsG: carbs,
+                  fatG: fat,
+                  waterMl: water,
+                ),
+              );
+        }
+      }
+
+      // 6. Restore Phase 3: Nutrition entries.
+      for (final entry in nutritionEntries) {
+        final id = entry['id'] as String?;
+        final loggedAtMs = (entry['loggedAtMs'] as num?)?.toInt();
+        final name = entry['name'] as String?;
+        final caloriesKcal = (entry['caloriesKcal'] as num?)?.toDouble();
+        final proteinG = (entry['proteinG'] as num?)?.toDouble();
+        final carbsG = (entry['carbsG'] as num?)?.toDouble();
+        final fatG = (entry['fatG'] as num?)?.toDouble();
+        if (id == null ||
+            loggedAtMs == null ||
+            name == null ||
+            caloriesKcal == null ||
+            proteinG == null ||
+            carbsG == null ||
+            fatG == null) {
+          continue;
+        }
+        await _db.into(_db.nutritionEntriesTable).insertOnConflictUpdate(
+              NutritionEntriesTableCompanion.insert(
+                id: id,
+                loggedAtMs: loggedAtMs,
+                mealType: _validEnumName(
+                  MealType.values,
+                  entry['mealType'],
+                  MealType.snack.name,
+                ),
+                name: name,
+                caloriesKcal: caloriesKcal,
+                proteinG: proteinG,
+                carbsG: carbsG,
+                fatG: fatG,
+                fiberG: Value((entry['fiberG'] as num?)?.toDouble()),
+                notes: Value(entry['notes'] as String?),
+              ),
+            );
+      }
+
+      // 7. Restore Phase 3: Water logs.
+      for (final row in waterLogs) {
+        final dayKey = row['dayKey'] as String?;
+        final waterMl = (row['waterMl'] as num?)?.toInt();
+        if (dayKey == null || waterMl == null) continue;
+        await _db.into(_db.dailyWaterLogsTable).insertOnConflictUpdate(
+              DailyWaterLogsTableCompanion.insert(
+                dayKey: dayKey,
+                waterMl: Value(waterMl),
+              ),
+            );
+      }
+
+      // 8. Restore Phase 3: Body weight logs.
+      for (final row in bodyWeightLogs) {
+        final id = row['id'] as String?;
+        final loggedAtMs = (row['loggedAtMs'] as num?)?.toInt();
+        final weightKg = (row['weightKg'] as num?)?.toDouble();
+        if (id == null || loggedAtMs == null || weightKg == null) continue;
+        await _db.into(_db.bodyWeightLogsTable).insertOnConflictUpdate(
+              BodyWeightLogsTableCompanion.insert(
+                id: id,
+                loggedAtMs: loggedAtMs,
+                weightKg: weightKg,
+                bodyFatPercent:
+                    Value((row['bodyFatPercent'] as num?)?.toDouble()),
+                notes: Value(row['notes'] as String?),
+              ),
+            );
+      }
+
+      // 9. Restore Phase 3: Body measurements.
+      for (final row in bodyMeasurements) {
+        final id = row['id'] as String?;
+        final loggedAtMs = (row['loggedAtMs'] as num?)?.toInt();
+        if (id == null || loggedAtMs == null) continue;
+        await _db.into(_db.bodyMeasurementLogsTable).insertOnConflictUpdate(
+              BodyMeasurementLogsTableCompanion.insert(
+                id: id,
+                loggedAtMs: loggedAtMs,
+                waistCm: Value((row['waistCm'] as num?)?.toDouble()),
+                chestCm: Value((row['chestCm'] as num?)?.toDouble()),
+                shouldersCm: Value((row['shouldersCm'] as num?)?.toDouble()),
+                leftArmCm: Value((row['leftArmCm'] as num?)?.toDouble()),
+                rightArmCm: Value((row['rightArmCm'] as num?)?.toDouble()),
+                leftThighCm: Value((row['leftThighCm'] as num?)?.toDouble()),
+                rightThighCm: Value((row['rightThighCm'] as num?)?.toDouble()),
+                hipsCm: Value((row['hipsCm'] as num?)?.toDouble()),
+                neckCm: Value((row['neckCm'] as num?)?.toDouble()),
+                calvesCm: Value((row['calvesCm'] as num?)?.toDouble()),
+                notes: Value(row['notes'] as String?),
+              ),
+            );
+      }
+
+      // 10. Restore Phase 3: Progress photos metadata.
+      for (final row in progressPhotos) {
+        final id = row['id'] as String?;
+        final capturedAtMs = (row['capturedAtMs'] as num?)?.toInt();
+        final localPath = row['localPath'] as String?;
+        if (id == null || capturedAtMs == null || localPath == null) continue;
+        await _db.into(_db.progressPhotosTable).insertOnConflictUpdate(
+              ProgressPhotosTableCompanion.insert(
+                id: id,
+                capturedAtMs: capturedAtMs,
+                pose: _validEnumName(
+                  PhotoPose.values,
+                  row['pose'],
+                  PhotoPose.front.name,
+                ),
+                localPath: localPath,
+                weightKgSnapshot:
+                    Value((row['weightKgSnapshot'] as num?)?.toDouble()),
+                notes: Value(row['notes'] as String?),
+              ),
+            );
+      }
+
+      // 11. Restore Phase 3: Cardio sessions.
+      for (final row in cardioSessions) {
+        final id = row['id'] as String?;
+        final startedAtMs = (row['startedAtMs'] as num?)?.toInt();
+        final durationSeconds = (row['durationSeconds'] as num?)?.toInt();
+        if (id == null || startedAtMs == null || durationSeconds == null) {
+          continue;
+        }
+        await _db.into(_db.cardioSessionsTable).insertOnConflictUpdate(
+              CardioSessionsTableCompanion.insert(
+                id: id,
+                startedAtMs: startedAtMs,
+                durationSeconds: durationSeconds,
+                modality: _validEnumName(
+                  CardioModality.values,
+                  row['modality'],
+                  CardioModality.other.name,
+                ),
+                zone: _validEnumName(
+                  CardioZone.values,
+                  row['zone'],
+                  CardioZone.zone2Aerobic.name,
+                ),
+                distanceKm: Value((row['distanceKm'] as num?)?.toDouble()),
+                caloriesKcal: Value((row['caloriesKcal'] as num?)?.toDouble()),
+                avgHeartRateBpm:
+                    Value((row['avgHeartRateBpm'] as num?)?.toInt()),
+                notes: Value(row['notes'] as String?),
+              ),
+            );
+      }
+
+      // 12. Restore Phase 3: Daily activities.
+      for (final row in dailyActivities) {
+        final dayKey = row['dayKey'] as String?;
+        final dateMs = (row['dateMs'] as num?)?.toInt();
+        if (dayKey == null || dateMs == null) continue;
+        await _db.into(_db.dailyActivitiesTable).insertOnConflictUpdate(
+              DailyActivitiesTableCompanion.insert(
+                dayKey: dayKey,
+                dateMs: dateMs,
+                steps: Value((row['steps'] as num?)?.toInt() ?? 0),
+                activeCaloriesKcal: Value(
+                  (row['activeCaloriesKcal'] as num?)?.toDouble() ?? 0.0,
+                ),
+                stepGoal: Value((row['stepGoal'] as num?)?.toInt() ?? 10000),
+                source: Value(row['source'] as String? ?? 'manual'),
+              ),
+            );
+      }
+
+      // 13. Restore Phase 3: Health snapshots.
+      for (final row in healthSnapshots) {
+        final id = row['id'] as String?;
+        final dateMs = (row['dateMs'] as num?)?.toInt();
+        final syncedAtMs = (row['syncedAtMs'] as num?)?.toInt();
+        if (id == null || dateMs == null || syncedAtMs == null) continue;
+        await _db.into(_db.healthSnapshotsTable).insertOnConflictUpdate(
+              HealthSnapshotsTableCompanion.insert(
+                id: id,
+                dateMs: dateMs,
+                sleepTotalHours:
+                    Value((row['sleepTotalHours'] as num?)?.toDouble()),
+                sleepDeepHours:
+                    Value((row['sleepDeepHours'] as num?)?.toDouble()),
+                sleepRemHours:
+                    Value((row['sleepRemHours'] as num?)?.toDouble()),
+                sleepEfficiencyPercent:
+                    Value((row['sleepEfficiencyPercent'] as num?)?.toDouble()),
+                hrvRmssdMs: Value((row['hrvRmssdMs'] as num?)?.toDouble()),
+                hrvRecordedAtMs:
+                    Value((row['hrvRecordedAtMs'] as num?)?.toInt()),
+                restingHeartRateBpm:
+                    Value((row['restingHeartRateBpm'] as num?)?.toInt()),
+                steps: Value((row['steps'] as num?)?.toInt()),
+                activeEnergyKcal:
+                    Value((row['activeEnergyKcal'] as num?)?.toDouble()),
+                source: _validEnumName(
+                  HealthPlatform.values,
+                  row['source'],
+                  HealthPlatform.manualOnly.name,
+                ),
+                syncedAtMs: syncedAtMs,
+              ),
+            );
+      }
     });
 
-    // 5. Restore user preferences after database transaction succeeds.
+    // 14. Restore user preferences after database transaction succeeds.
     if (rawPrefs is Map<String, dynamic>) {
       await _preferencesRepository.updatePreferences(
         UserPreferences.fromJson(rawPrefs),
