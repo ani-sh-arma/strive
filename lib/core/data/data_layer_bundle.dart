@@ -4,8 +4,10 @@ import '../repositories/anatomy_repository.dart';
 import '../repositories/backup_repository.dart';
 import '../repositories/body_metrics_repository.dart';
 import '../repositories/cardio_repository.dart';
+import '../repositories/cloud_sync_adapter.dart';
 import '../repositories/gamification_repository.dart';
 import '../repositories/health_sync_service.dart';
+import '../repositories/mobility_repository.dart';
 import '../repositories/nutrition_repository.dart';
 import '../repositories/preferences_repository.dart';
 import '../repositories/workout_repository.dart';
@@ -14,9 +16,11 @@ import 'repositories/drift_anatomy_repository.dart';
 import 'repositories/drift_body_metrics_repository.dart';
 import 'repositories/drift_cardio_repository.dart';
 import 'repositories/drift_gamification_repository.dart';
+import 'repositories/drift_mobility_repository.dart';
 import 'repositories/drift_nutrition_repository.dart';
 import 'repositories/drift_workout_repository.dart';
 import 'repositories/json_backup_repository.dart';
+import 'repositories/local_cloud_sync_adapter.dart';
 import 'repositories/local_health_sync_service.dart';
 import 'repositories/shared_prefs_preferences_repository.dart';
 import 'seeds/starter_routines_seed.dart';
@@ -34,6 +38,8 @@ class DataLayerBundle {
     required this.bodyMetricsRepository,
     required this.cardioRepository,
     required this.healthSyncService,
+    required this.mobilityRepository,
+    required this.cloudSyncAdapter,
     required this.dispose,
   });
 
@@ -46,6 +52,8 @@ class DataLayerBundle {
   final BodyMetricsRepository bodyMetricsRepository;
   final CardioRepository cardioRepository;
   final HealthSyncService healthSyncService;
+  final MobilityRepository mobilityRepository;
+  final CloudSyncAdapter cloudSyncAdapter;
   final Future<void> Function() dispose;
 
   /// Opens the persistent local SQLite database and SharedPreferences store,
@@ -84,6 +92,11 @@ class DataLayerBundle {
     final bodyMetricsRepository = DriftBodyMetricsRepository(db);
     final cardioRepository = DriftCardioRepository(db);
     final healthSyncService = LocalHealthSyncService(db);
+    final mobilityRepository = DriftMobilityRepository(db);
+    final cloudSyncAdapter = LocalCloudSyncAdapter(
+      db: db,
+      backupRepository: backupRepository,
+    );
 
     return DataLayerBundle(
       anatomyRepository: anatomyRepository,
@@ -95,7 +108,10 @@ class DataLayerBundle {
       bodyMetricsRepository: bodyMetricsRepository,
       cardioRepository: cardioRepository,
       healthSyncService: healthSyncService,
+      mobilityRepository: mobilityRepository,
+      cloudSyncAdapter: cloudSyncAdapter,
       dispose: () async {
+        await cloudSyncAdapter.dispose();
         await healthSyncService.dispose();
         await preferencesRepository.dispose();
         await db.close();
