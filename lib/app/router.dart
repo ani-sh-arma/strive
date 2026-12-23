@@ -12,8 +12,10 @@ import '../features/exercises/exercise_library_screen.dart';
 import '../features/gamification/audit_screen.dart';
 import '../features/gamification/profile_screen.dart';
 import '../features/health/health_hub_screen.dart';
+import '../features/mobility/mobility_screen.dart';
 import '../features/nutrition/nutrition_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/sharing/share_and_export_screen.dart';
 import '../features/today/today_screen.dart';
 import '../features/workout/active_workout_screen.dart';
 import '../features/workout/routine_builder_screen.dart';
@@ -147,6 +149,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootNavigatorKey,
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/mobility',
+        builder: (context, state) => const MobilityScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/share',
+        builder: (context, state) => const ShareAndExportScreen(),
       ),
     ],
   );
@@ -286,6 +298,7 @@ class BodyMapRoutePage extends ConsumerWidget {
               await context.push('/workout/active');
             }
           },
+          onSharePhysique: () => context.push('/share'),
         ),
       ),
     );

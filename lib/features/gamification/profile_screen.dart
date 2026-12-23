@@ -14,6 +14,7 @@ import '../../core/domain/entities/preferences_entities.dart';
 import '../../core/domain/entities/strength_analytics_entities.dart';
 import '../../core/domain/entities/workout_entities.dart';
 import '../../core/widgets/athletic_widgets.dart';
+import '../quests/widgets/weekly_quests_card.dart';
 import 'analytics_providers.dart';
 import 'widgets/consistency_heatmap_card.dart';
 import 'widgets/weekly_volume_trend_chart.dart';
@@ -50,6 +51,20 @@ class ProfileScreen extends ConsumerWidget {
                 Expanded(
                   child: Text('Profile', style: AppTypography.displayMedium),
                 ),
+                IconButton(
+                  onPressed: () => context.push('/share'),
+                  tooltip: 'Share & export',
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppColors.surfaceBase,
+                    side: const BorderSide(color: AppColors.borderSubtle),
+                  ),
+                  icon: const Icon(
+                    Icons.share_outlined,
+                    color: AppColors.textPrimary,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 8),
                 IconButton(
                   onPressed: () => context.push('/settings'),
                   tooltip: 'Settings',
@@ -146,6 +161,8 @@ class ProfileScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 10),
             ConsistencyHeatmapCard(heatmap: consistencyHeatmap),
+            const SizedBox(height: 22),
+            const WeeklyQuestsCard(),
             const SizedBox(height: 22),
             SectionHeader(
               title: 'Workout history',

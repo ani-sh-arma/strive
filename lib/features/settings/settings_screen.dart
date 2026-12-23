@@ -7,12 +7,15 @@ import 'package:intl/intl.dart';
 import '../../app/app_brand.dart';
 import '../../app/providers/app_providers.dart';
 import '../../app/providers/phase3_providers.dart';
+import '../../app/providers/phase4_providers.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
+import '../../core/domain/entities/cloud_sync_entities.dart';
 import '../../core/domain/entities/health_sync_entities.dart';
 import '../../core/domain/entities/preferences_entities.dart';
 import '../../core/widgets/athletic_widgets.dart';
 import '../cardio/cardio_providers.dart';
+import '../sync/cloud_sync_sheet.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -199,6 +202,8 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 22),
           const _HealthPlatformSyncSection(),
+          const SizedBox(height: 22),
+          const _CloudSyncAndExportSection(),
           const SizedBox(height: 22),
           const SectionHeader(
             title: 'Offline data portability',
@@ -552,6 +557,128 @@ class _HealthPlatformSyncSectionState
                     ),
                   ),
                 ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CloudSyncAndExportSection extends ConsumerWidget {
+  const _CloudSyncAndExportSection();
+
+  Color _stateColor(SyncState state) => switch (state) {
+        SyncState.offlineOnly => AppColors.textSecondary,
+        SyncState.idle => AppColors.accentCyan,
+        SyncState.syncing => AppColors.accentCyan,
+        SyncState.synced => AppColors.accentEmerald,
+        SyncState.conflict => AppColors.accentAmber,
+        SyncState.error => AppColors.accentCoral,
+      };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(cloudSyncStatusProvider).valueOrNull ??
+        const SyncStatus(
+          state: SyncState.offlineOnly,
+          config: CloudSyncConfig.offlineDefault,
+        );
+    final badgeColor = _stateColor(status.state);
+    final cursor = status.cursor;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionHeader(
+          title: 'Cloud sync & data export',
+          subtitle: 'Optional Supabase backup, physique cards, and CSV export.',
+        ),
+        const SizedBox(height: 10),
+        ObsidianCard(
+          key: const Key('settings_cloud_sync_card'),
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.cloud_outlined,
+                    size: 20,
+                    color: AppColors.accentEmerald,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      status.config.backendName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.titleSmall,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: badgeColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: badgeColor.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Text(
+                      status.state.displayName,
+                      style: AppTypography.labelSmall.copyWith(
+                        color: badgeColor,
+                        letterSpacing: 0.1,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (cursor != null)
+                Text(
+                  'Cursor: ${cursor.cursorToken}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.tabular(
+                    AppTypography.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                )
+              else
+                Text(
+                  'All data stays local until you configure optional cloud sync.',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  key: const Key('settings_configure_cloud_sync_button'),
+                  onPressed: () => CloudSyncSheet.show(context),
+                  icon: const Icon(Icons.cloud_sync_outlined, size: 17),
+                  label: const Text('Configure cloud sync'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  key: const Key('settings_share_csv_export_button'),
+                  onPressed: () => context.push('/share'),
+                  icon: const Icon(Icons.share_outlined, size: 17),
+                  label: const Text('Share card & CSV export'),
+                ),
               ),
             ],
           ),

@@ -157,6 +157,51 @@ class TrainScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 10),
+            ObsidianCard(
+              key: const Key('warmup_mobility_card'),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              borderRadius: 14,
+              onTap: () => context.push('/mobility'),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: AppColors.accentAmber.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: const Icon(
+                      Icons.self_improvement_rounded,
+                      color: AppColors.accentAmber,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Warm-up & mobility',
+                          style: AppTypography.titleSmall,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Dynamic prep, ramp-up sets & joint pain check-ins',
+                          style: AppTypography.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textMuted,
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 22),
             SectionHeader(
               title: 'Routines',

@@ -42,6 +42,7 @@ class BodyMapView extends StatefulWidget {
     this.onIsolatedGroupChanged,
     this.showBlindSpotMarkers,
     this.onShowBlindSpotMarkersChanged,
+    this.onSharePhysique,
   });
 
   final List<MuscleGroup> muscleGroups;
@@ -72,6 +73,9 @@ class BodyMapView extends StatefulWidget {
   /// Optional external blind-spot beacon visibility override.
   final bool? showBlindSpotMarkers;
   final ValueChanged<bool>? onShowBlindSpotMarkersChanged;
+
+  /// Optional callback invoked when the user taps the physique share action.
+  final VoidCallback? onSharePhysique;
 
   @override
   State<BodyMapView> createState() => _BodyMapViewState();
@@ -361,6 +365,28 @@ class _BodyMapViewState extends State<BodyMapView> {
                       ],
                     ),
                   ),
+                  if (widget.onSharePhysique != null) ...[
+                    IconButton(
+                      onPressed: widget.onSharePhysique,
+                      tooltip: 'Share physique card',
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 36,
+                        height: 36,
+                      ),
+                      padding: EdgeInsets.zero,
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppColors.surfaceBase,
+                        side: const BorderSide(color: AppColors.borderSubtle),
+                      ),
+                      icon: const Icon(
+                        Icons.share_outlined,
+                        color: AppColors.textPrimary,
+                        size: 18,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   _CompactSegmentedSwitch<bool>(
                     value: _use2DView,
                     leftValue: false,
