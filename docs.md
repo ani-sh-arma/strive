@@ -346,17 +346,22 @@ Conversion and formatting happen **strictly at the UI boundary** via `UnitConver
 
 ## 8. Current Implementation Status & Phased Roadmap
 
-### Current Implementation Status (Phase 1 & Phase 2 Complete)
-Phase 1 MVP and all four Phase 2 workstreams (2A–2D) are implemented and verified end-to-end with zero architecture violations:
-- **Domain & Engines (`lib/core/domain/`):** Canonical 11-group / 28-sub-muscle taxonomy, immutable entities, and 11 deterministic pure Dart engines (`MuscleVolumeEngine`, `RecoveryEngine`, `ImbalanceAnalyzer`, `MuscleAuditEngine`, `XpRankEngine`, `UnitConverter`, `OverloadCoachEngine`, `RoutineSimulatorEngine`, `MuscleMasteryEngine`, `StrengthAnalyticsEngine`, `DeloadDetectorEngine`) plus `ProgramTemplatesCatalog` (4 multi-day splits).
-- **Offline Data Layer (`lib/core/data/`):** Drift/SQLite (`schemaVersion = 2` with v1→v2 `supersetGroupId` migration) + SharedPreferences adapters implementing all 5 repository contracts, bundled via `DataLayerBundle.openLocal()` / `openInMemory()`, with idempotent seeding of **11 muscle groups**, **28 sub-muscles**, **129 curated exercises**, and **3 starter routines**, plus backward-compatible v2 JSON backup export/import (`'strive'` and legacy `'myoforge'`).
-- **3D/2D Heatmap (`lib/features/body_map/` & `body3d_src/`):** Self-contained offline Three.js WebGL viewer (`assets/body3d/body_viewer.html`, ~519 KB) with `MuscleChannel` JS bridge, volume/recovery modes, camera presets, **Male/Female athletic silhouette presets**, **muscle-group isolation spotlight**, **3D pulsing blind-spot markers**, automatic native 2D canvas parity fallback, and tap-to-inspect `MuscleInspectorSheet` with **Per-Muscle Mastery (`Lvl 1–50`)**.
+### Current Implementation Status (Phase 1, Phase 2 & Phase 3 Complete)
+Phase 1 MVP, Phase 2 (2A–2D), and Phase 3 (Holistic Fitness OS: 3-Core, 3A–3D) are implemented and verified end-to-end with zero architecture violations:
+- **Domain & Engines (`lib/core/domain/`):** Canonical 11-group / 28-sub-muscle taxonomy, immutable entities across strength + holistic health, and 14 deterministic pure Dart engines (`MuscleVolumeEngine`, `RecoveryEngine`, `ImbalanceAnalyzer`, `MuscleAuditEngine`, `XpRankEngine`, `UnitConverter`, `OverloadCoachEngine`, `RoutineSimulatorEngine`, `MuscleMasteryEngine`, `StrengthAnalyticsEngine`, `DeloadDetectorEngine`, `NutritionEngine`, `BodyCompositionEngine`, `ReadinessAndCardioEngine`) plus `ProgramTemplatesCatalog` (4 multi-day splits).
+- **Offline Data Layer (`lib/core/data/`):** Drift/SQLite (`schemaVersion = 3` with `v1 → v2 → v3` migrations covering 18 tables) + SharedPreferences + `LocalHealthSyncService` adapters implementing all 9 repository/service contracts, bundled via `DataLayerBundle.openLocal()` / `openInMemory()`, with idempotent seeding of **11 muscle groups**, **28 sub-muscles**, **129 curated exercises**, and **3 starter routines**, plus backward-compatible v3 JSON backup export/import (accepting v1/v2/v3 and `'strive'` or legacy `'myoforge'`).
+- **3D/2D Heatmap (`lib/features/body_map/` & `body3d_src/`):** Self-contained offline Three.js WebGL viewer (`assets/body3d/body_viewer.html`, ~520 KB) with `MuscleChannel` JS bridge, volume/recovery modes, camera presets, **Male/Female athletic silhouette presets**, **muscle-group isolation spotlight**, **3D pulsing blind-spot markers**, automatic native 2D canvas parity fallback, and tap-to-inspect `MuscleInspectorSheet` with **Per-Muscle Mastery (`Lvl 1–50`)**.
 - **Workout Coaching & Routine Simulation (`lib/features/workout/`):** `ActiveWorkoutScreen` with live double-progression overload targets, 4-type PR detection (`weight`, `reps`, `volume`, `e1rm`) with deduplicated `+25 XP` bonuses, `PlateCalculatorSheet` (`kg`/`lb` + bar weight + remainder warning), and `A1`/`A2` superset grouping with smart alternating rest; `RoutineBuilderScreen` with live `RoutineBalanceSimulatorCard` and 1-tap **Auto-Fix Gaps**; `ProgramLibrarySheet` cloning 4-day Upper/Lower, 6-day PPL, 3-day Full Body, and 4-day Torso/Limbs splits.
 - **Strength Analytics & Deload Detection (`lib/features/exercises/` & `lib/features/gamification/`):** `ExerciseDetailScreen` (`/exercises/:id`) with `fl_chart` Epley e1RM progression curves and top-set history, `WeeklyVolumeTrendChart` (`4w`/`8w`/`12w`), 12-week GitHub-style `ConsistencyHeatmapCard`, and prioritized `DeloadDetectorEngine` banners (3-week e1RM plateaus and systemic RPE ≥ 9.5 + low-recovery fatigue).
-- **Verification:** `flutter analyze` = **0 issues**, **89/89** passing tests across pure engines, Drift v1→v2 migration & backup tests, BodyMap/workout/analytics `390×844` widget tests, and E2E integration tests, with zero forbidden imports outside `lib/core/data/` and `lib/main.dart`.
+- **Holistic Health OS (`lib/features/health/`, `nutrition/`, `body_metrics/`, `cardio/`):**
+  - `HealthHubScreen` (`/health`) + `TodayScreen` compact Health OS strip + `SettingsScreen` Health Platform Sync controls.
+  - `NutritionScreen` (`/health/nutrition`): daily macro/calorie dashboard (`kcal`/`kJ`), hydration tracker (`+250/+500 ml`), 1-tap meal presets, protein streak (`+30 XP` daily goal bonus), and macro targets editor.
+  - `BodyMetricsScreen` (`/health/body-metrics`): `fl_chart` raw vs. 7-day EMA weight trendline (`kg`/`lb`), weekly rate of change, body fat & lean mass estimates, 10-site circumferences (`cm`/`in`) with aesthetic ratios, and private local progress photo vault.
+  - `CardioScreen` (`/health/cardio`): unified **Daily Readiness (`0–100`)** fusing muscle recovery, sleep, HRV, and recent Zone 4/5 cardio load; Zone 2 / HIIT logger (`km`/`mi`, live pace, cardio XP); daily steps progress (`+25 XP` step goal bonus); and Apple Health / Health Connect / manual readiness check-in.
+- **Verification:** `flutter analyze` = **0 issues**, **151/151** passing tests across pure engines, Drift `v1 → v2 → v3` migrations & backup roundtrips, BodyMap/workout/analytics/nutrition/body-metrics/cardio/health-hub `390×844` widget tests, and E2E integration tests, with zero forbidden imports outside `lib/core/data/` and `lib/main.dart`.
 
-**Where to Start Phase 3:**
-> See Section 5 of **[phase2_handoff.md](phase2_handoff.md)** for the Phase 3 & 4 pre-flight interface blueprint (`NutritionRepository`, `BodyMetricsRepository`, `CardioRepository`, `HealthSyncService`, `MobilityEngine`, and `CloudSyncAdapter`).
+**Where to Start Phase 4:**
+> See Section 5 of **[phase2_handoff.md](phase2_handoff.md)** for the Phase 4 blueprint (`MobilityEngine` dynamic warm-ups & joint prep linked to imbalance alerts, `CloudSyncAdapter` / optional `SupabaseDataLayerBundle` swap, and coach/physique export cards).
 
 ### Phase 1 — Core MVP (Completed)
 - Project foundation, OLED theme, modular domain layer, pure Dart engines.
@@ -373,10 +378,12 @@ Phase 1 MVP and all four Phase 2 workstreams (2A–2D) are implemented and verif
 - **2C:** 3D/2D **Male/Female** athletic presets, muscle-group isolation spotlight, pulsing 3D blind-spot markers, and RPG-style **Per-Muscle Mastery (`Lvl 1–50`)** inside `MuscleInspectorSheet`.
 - **2D:** `ExerciseDetailScreen` (`/exercises/:id`) with `fl_chart` e1RM curves, `WeeklyVolumeTrendChart`, 12-week `ConsistencyHeatmapCard`, and `DeloadDetectorEngine` plateau/fatigue alerts.
 
-### Phase 3 — Cardio, Health Sync & Body Composition
-- Cardio / Zone 2 / HIIT / steps logging with HealthKit & Health Connect adapters.
-- Nutrition macro tracker (`kcal` / `kJ`) and weight trend exponential smoothing.
-- Body measurements (`cm` / `in`) & encrypted local progress photo comparisons.
+### Phase 3 — Holistic Fitness OS: Nutrition, Body Composition, Cardio & Readiness (Completed)
+- **3-Core:** Pure Dart contracts (`NutritionRepository`, `BodyMetricsRepository`, `CardioRepository`, `HealthSyncService`), Drift `v2 → v3` migration (9 new tables), offline adapters, `JsonBackupRepository` v3, and `DataLayerBundle` + `phase3_providers.dart`.
+- **3A (Nutrition & Macros):** `NutritionEngine`, `NutritionScreen` (`/health/nutrition`), quick-add meal presets, macro targets editor (`kcal`/`kJ`), hydration tracker (`+250/+500 ml`), and consecutive-day protein streak with deduplicated `+30 XP` goal bonus.
+- **3B (Body Composition):** `BodyCompositionEngine` (7-day EMA weight trendline, weekly rate, lean/fat mass, aesthetic ratios, 10-site deltas), `BodyMetricsScreen` (`/health/body-metrics`) with `fl_chart` EMA curve (`kg`/`lb`), circumferences (`cm`/`in`), and local progress photo vault.
+- **3C (Cardio & Daily Readiness):** `ReadinessAndCardioEngine` (unified `0–100` readiness blending muscle recovery, sleep, HRV, and recent Zone 4/5 cardio load), `CardioScreen` (`/health/cardio`), Zone 2 / HIIT logger (`km`/`mi`, live pace, cardio XP), daily steps (`+25 XP` goal bonus), and Apple Health / Health Connect / manual readiness check-in.
+- **3D (Holistic Integration):** Unified `HealthHubScreen` (`/health`), `TodayScreen` compact Health OS strip, `SettingsScreen` Health Platform Sync controls, and full `390×844` E2E verification.
 
 ### Phase 4 — Mobility, Coach Sharing & Optional Cloud Sync
 - Dynamic warm-ups & mobility prescriptions linked to imbalance alerts.
