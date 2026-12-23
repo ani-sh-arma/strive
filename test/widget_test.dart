@@ -10,6 +10,11 @@ import 'package:myoforge/core/data/data_layer_bundle.dart';
 import 'package:myoforge/core/domain/anatomy_ids.dart';
 import 'package:myoforge/core/domain/engines/muscle_volume_engine.dart';
 import 'package:myoforge/core/domain/entities/preferences_entities.dart';
+import 'package:myoforge/features/mobility/mobility_screen.dart';
+import 'package:myoforge/features/quests/widgets/weekly_quests_card.dart';
+import 'package:myoforge/features/sharing/physique_share_card.dart';
+import 'package:myoforge/features/sharing/share_and_export_screen.dart';
+import 'package:myoforge/features/sync/cloud_sync_sheet.dart';
 import 'package:myoforge/main.dart';
 
 void main() {
@@ -341,6 +346,122 @@ void main() {
           ),
           findsOneWidget,
         );
+
+        expect(tester.takeException(), isNull);
+        await unmountApp(tester);
+      },
+    );
+
+    testWidgets(
+      'Phase 4 E2E: Mobility -> Profile WeeklyQuests live update -> Share -> Settings CloudSyncSheet',
+      (tester) async {
+        await configurePhoneViewport(tester);
+        await pumpAppReady(tester);
+
+        // 1. Train -> Warm-up & mobility -> mark a drill done -> back.
+        await tester.tap(find.text('Train'));
+        await tester.pumpAndSettle();
+
+        final mobilityCard = find.byKey(const Key('warmup_mobility_card'));
+        await tester.ensureVisible(mobilityCard);
+        await tester.tap(mobilityCard);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MobilityScreen), findsOneWidget);
+        expect(find.text('Warm-up & mobility'), findsOneWidget);
+
+        final markDoneFinder = find.text('Mark done').first;
+        await tester.scrollUntilVisible(
+          markDoneFinder,
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(markDoneFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(markDoneFinder);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 80)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Done today'), findsOneWidget);
+
+        await tester.pageBack();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pumpAndSettle();
+
+        // 2. Profile -> scroll to WeeklyQuestsCard -> verify '1 / 4 drills' live.
+        await tester.tap(find.text('Profile'));
+        await tester.pumpAndSettle();
+
+        final profileScrollable = find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        final questsFinder = find.byType(WeeklyQuestsCard);
+        await tester.scrollUntilVisible(
+          questsFinder,
+          300,
+          scrollable: profileScrollable,
+        );
+        await tester.ensureVisible(questsFinder);
+        await tester.pumpAndSettle();
+
+        expect(questsFinder, findsOneWidget);
+        expect(
+          find.descendant(
+            of: questsFinder,
+            matching: find.text('1 / 4 drills'),
+          ),
+          findsOneWidget,
+        );
+
+        // Scroll back to top of Profile header and open Share & export.
+        final shareButton = find.byTooltip('Share & export');
+        await tester.scrollUntilVisible(
+          shareButton,
+          -300,
+          scrollable: profileScrollable,
+        );
+        await tester.ensureVisible(shareButton);
+        await tester.pumpAndSettle();
+        await tester.tap(shareButton);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ShareAndExportScreen), findsOneWidget);
+        expect(find.byType(PhysiqueShareCard), findsOneWidget);
+        expect(find.textContaining('strive://share/v1/'), findsOneWidget);
+
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+
+        // 3. Today -> Settings -> Cloud sync & data export -> CloudSyncSheet.
+        await tester.tap(find.text('Today'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byTooltip('Settings'));
+        await tester.pumpAndSettle();
+
+        final configureSyncBtn =
+            find.byKey(const Key('settings_configure_cloud_sync_button'));
+        await tester.scrollUntilVisible(
+          configureSyncBtn,
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(configureSyncBtn);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Cloud sync & data export'), findsOneWidget);
+        await tester.tap(configureSyncBtn);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CloudSyncSheet), findsOneWidget);
+        expect(find.text('Enable Supabase sync'), findsOneWidget);
 
         expect(tester.takeException(), isNull);
         await unmountApp(tester);
