@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myoforge/app/app_brand.dart';
 import 'package:myoforge/app/providers/app_providers.dart';
+import 'package:myoforge/app/providers/phase3_providers.dart';
 import 'package:myoforge/core/data/data_layer_bundle.dart';
 import 'package:myoforge/core/domain/anatomy_ids.dart';
 import 'package:myoforge/core/domain/engines/muscle_volume_engine.dart';
@@ -36,6 +37,12 @@ void main() {
           gamificationRepositoryProvider
               .overrideWithValue(bundle.gamificationRepository),
           backupRepositoryProvider.overrideWithValue(bundle.backupRepository),
+          nutritionRepositoryProvider
+              .overrideWithValue(bundle.nutritionRepository),
+          bodyMetricsRepositoryProvider
+              .overrideWithValue(bundle.bodyMetricsRepository),
+          cardioRepositoryProvider.overrideWithValue(bundle.cardioRepository),
+          healthSyncServiceProvider.overrideWithValue(bundle.healthSyncService),
         ],
         child: const StriveApp(),
       );

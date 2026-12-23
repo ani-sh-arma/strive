@@ -2,19 +2,27 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../repositories/anatomy_repository.dart';
 import '../repositories/backup_repository.dart';
+import '../repositories/body_metrics_repository.dart';
+import '../repositories/cardio_repository.dart';
 import '../repositories/gamification_repository.dart';
+import '../repositories/health_sync_service.dart';
+import '../repositories/nutrition_repository.dart';
 import '../repositories/preferences_repository.dart';
 import '../repositories/workout_repository.dart';
 import 'database/app_database.dart';
 import 'repositories/drift_anatomy_repository.dart';
+import 'repositories/drift_body_metrics_repository.dart';
+import 'repositories/drift_cardio_repository.dart';
 import 'repositories/drift_gamification_repository.dart';
+import 'repositories/drift_nutrition_repository.dart';
 import 'repositories/drift_workout_repository.dart';
 import 'repositories/json_backup_repository.dart';
+import 'repositories/local_health_sync_service.dart';
 import 'repositories/shared_prefs_preferences_repository.dart';
 import 'seeds/starter_routines_seed.dart';
 
-/// Composition root bundling all 5 persistence-agnostic repository contracts
-/// backed by the offline-first Drift SQLite & SharedPreferences layer.
+/// Composition root bundling all persistence-agnostic repository and service
+/// contracts backed by the offline-first Drift SQLite & SharedPreferences layer.
 class DataLayerBundle {
   const DataLayerBundle({
     required this.anatomyRepository,
@@ -22,6 +30,10 @@ class DataLayerBundle {
     required this.preferencesRepository,
     required this.gamificationRepository,
     required this.backupRepository,
+    required this.nutritionRepository,
+    required this.bodyMetricsRepository,
+    required this.cardioRepository,
+    required this.healthSyncService,
     required this.dispose,
   });
 
@@ -30,6 +42,10 @@ class DataLayerBundle {
   final PreferencesRepository preferencesRepository;
   final GamificationRepository gamificationRepository;
   final BackupRepository backupRepository;
+  final NutritionRepository nutritionRepository;
+  final BodyMetricsRepository bodyMetricsRepository;
+  final CardioRepository cardioRepository;
+  final HealthSyncService healthSyncService;
   final Future<void> Function() dispose;
 
   /// Opens the persistent local SQLite database and SharedPreferences store,
@@ -64,6 +80,10 @@ class DataLayerBundle {
       db: db,
       preferencesRepository: preferencesRepository,
     );
+    final nutritionRepository = DriftNutritionRepository(db);
+    final bodyMetricsRepository = DriftBodyMetricsRepository(db);
+    final cardioRepository = DriftCardioRepository(db);
+    final healthSyncService = LocalHealthSyncService(db);
 
     return DataLayerBundle(
       anatomyRepository: anatomyRepository,
@@ -71,7 +91,12 @@ class DataLayerBundle {
       preferencesRepository: preferencesRepository,
       gamificationRepository: gamificationRepository,
       backupRepository: backupRepository,
+      nutritionRepository: nutritionRepository,
+      bodyMetricsRepository: bodyMetricsRepository,
+      cardioRepository: cardioRepository,
+      healthSyncService: healthSyncService,
       dispose: () async {
+        await healthSyncService.dispose();
         await preferencesRepository.dispose();
         await db.close();
       },

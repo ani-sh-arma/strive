@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app_brand.dart';
 import 'app/providers/app_providers.dart';
+import 'app/providers/phase3_providers.dart';
 import 'app/router.dart';
 import 'app/theme/app_colors.dart';
 import 'app/theme/app_theme.dart';
@@ -34,6 +35,12 @@ Future<void> main() async {
         gamificationRepositoryProvider
             .overrideWithValue(bundle.gamificationRepository),
         backupRepositoryProvider.overrideWithValue(bundle.backupRepository),
+        nutritionRepositoryProvider
+            .overrideWithValue(bundle.nutritionRepository),
+        bodyMetricsRepositoryProvider
+            .overrideWithValue(bundle.bodyMetricsRepository),
+        cardioRepositoryProvider.overrideWithValue(bundle.cardioRepository),
+        healthSyncServiceProvider.overrideWithValue(bundle.healthSyncService),
       ],
       child: const StriveApp(),
     ),
