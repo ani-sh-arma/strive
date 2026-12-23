@@ -41,6 +41,8 @@ enum XpEventType {
   cardioSession,
   proteinGoal,
   stepGoal,
+  mobilitySession,
+  weeklyQuest,
   manual,
 }
 

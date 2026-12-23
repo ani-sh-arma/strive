@@ -217,6 +217,8 @@ class ProfileScreen extends ConsumerWidget {
         XpEventType.cardioSession => Icons.directions_run_rounded,
         XpEventType.proteinGoal => Icons.restaurant_rounded,
         XpEventType.stepGoal => Icons.directions_walk_rounded,
+        XpEventType.mobilitySession => Icons.self_improvement_rounded,
+        XpEventType.weeklyQuest => Icons.workspace_premium_rounded,
         XpEventType.manual => Icons.star_rounded,
       };
 }
