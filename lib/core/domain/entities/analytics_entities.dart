@@ -38,6 +38,9 @@ enum XpEventType {
   zeroGapBonus,
   streakBonus,
   auditCompleted,
+  cardioSession,
+  proteinGoal,
+  stepGoal,
   manual,
 }
 
