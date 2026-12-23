@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../app/app_brand.dart';
 import '../../app/providers/app_providers.dart';
+import '../../app/providers/phase3_providers.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
+import '../../core/domain/entities/health_sync_entities.dart';
 import '../../core/domain/entities/preferences_entities.dart';
 import '../../core/widgets/athletic_widgets.dart';
+import '../cardio/cardio_providers.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -193,6 +198,8 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 22),
+          const _HealthPlatformSyncSection(),
+          const SizedBox(height: 22),
           const SectionHeader(
             title: 'Offline data portability',
             subtitle:
@@ -369,6 +376,188 @@ class SettingsScreen extends ConsumerWidget {
         );
       }
     }
+  }
+}
+
+class _HealthPlatformSyncSection extends ConsumerStatefulWidget {
+  const _HealthPlatformSyncSection();
+
+  @override
+  ConsumerState<_HealthPlatformSyncSection> createState() =>
+      _HealthPlatformSyncSectionState();
+}
+
+class _HealthPlatformSyncSectionState
+    extends ConsumerState<_HealthPlatformSyncSection> {
+  bool _isSyncing = false;
+
+  Future<void> _syncNow() async {
+    if (_isSyncing) return;
+    setState(() => _isSyncing = true);
+    try {
+      final result =
+          await ref.read(cardioActionsProvider).syncPlatformMetrics();
+      if (!mounted) return;
+      final message = result.granted
+          ? 'Synced latest health metrics.'
+          : (result.status.lastError ??
+              'Platform sync unavailable — use manual check-ins in Health OS.');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Health sync failed: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSyncing = false);
+      }
+    }
+  }
+
+  String _platformLabel(HealthSyncStatus? status) {
+    if (status == null || status.platform == HealthPlatform.manualOnly) {
+      return 'Offline manual';
+    }
+    return status.platform.displayName;
+  }
+
+  (String label, Color color) _permissionBadge(HealthSyncStatus? status) {
+    if (status == null || status.platform == HealthPlatform.manualOnly) {
+      return ('Manual', AppColors.textSecondary);
+    }
+    return switch (status.permissionState) {
+      HealthPermissionState.granted => ('Granted', AppColors.accentEmerald),
+      HealthPermissionState.denied => ('Denied', AppColors.accentCoral),
+      HealthPermissionState.notRequested =>
+        ('Not requested', AppColors.accentAmber),
+      HealthPermissionState.unavailable =>
+        ('Unavailable', AppColors.textMuted),
+    };
+  }
+
+  String _statusSubtitle(HealthSyncStatus? status) {
+    if (status == null) {
+      return 'Manual check-ins only — wearable sync unavailable on this device.';
+    }
+    if (status.lastSyncedAt != null) {
+      final formatted =
+          DateFormat('MMM d, h:mm a').format(status.lastSyncedAt!.toLocal());
+      return 'Last synced $formatted';
+    }
+    if (status.lastError != null && status.lastError!.trim().isNotEmpty) {
+      return status.lastError!;
+    }
+    if (status.platform == HealthPlatform.manualOnly ||
+        status.permissionState == HealthPermissionState.unavailable) {
+      return 'Manual check-ins only — wearable sync unavailable on this device.';
+    }
+    return 'Not synced yet. Tap Sync now to request permissions and pull data.';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status = ref.watch(healthSyncStatusProvider).valueOrNull;
+    final platformName = _platformLabel(status);
+    final (badgeLabel, badgeColor) = _permissionBadge(status);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionHeader(
+          title: 'Health platform sync',
+          subtitle: 'Connect Apple Health or Health Connect for readiness data.',
+        ),
+        const SizedBox(height: 10),
+        ObsidianCard(
+          key: const Key('settings_health_sync_card'),
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.health_and_safety_outlined,
+                    size: 20,
+                    color: AppColors.accentCyan,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      platformName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.titleSmall,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: badgeColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: badgeColor.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Text(
+                      badgeLabel,
+                      style: AppTypography.labelSmall.copyWith(
+                        color: badgeColor,
+                        letterSpacing: 0.1,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _statusSubtitle(status),
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('settings_sync_now_button'),
+                      onPressed: _isSyncing ? null : _syncNow,
+                      icon: _isSyncing
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.sync_rounded, size: 16),
+                      label: Text(_isSyncing ? 'Syncing…' : 'Sync now'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('settings_open_health_os_button'),
+                      onPressed: () => context.push('/health'),
+                      icon: const Icon(
+                        Icons.favorite_border_rounded,
+                        size: 16,
+                      ),
+                      label: const Text('Open Health OS'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 

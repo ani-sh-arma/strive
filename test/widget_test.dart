@@ -274,5 +274,73 @@ void main() {
         await unmountApp(tester);
       },
     );
+
+    testWidgets(
+      'Phase 3 E2E: Today Health OS -> Health Hub -> log meal -> synced back',
+      (tester) async {
+        await configurePhoneViewport(tester);
+        await pumpAppReady(tester);
+
+        // TodayScreen shows the Health OS summary strip with initial 0g protein.
+        final healthCard = find.byKey(const Key('today_health_os_card'));
+        expect(healthCard, findsOneWidget);
+        expect(
+          find.descendant(of: healthCard, matching: find.text('0g')),
+          findsOneWidget,
+        );
+
+        // Navigate from Today -> Health OS hub.
+        await tester.tap(find.text('Open Health OS'));
+        await tester.pumpAndSettle();
+        expect(find.text('Health OS'), findsOneWidget);
+        expect(find.text('Daily readiness'), findsOneWidget);
+        expect(find.text('Nutrition & macros'), findsOneWidget);
+        expect(find.text('Body composition'), findsOneWidget);
+        expect(find.text('Cardio & activity'), findsOneWidget);
+
+        // Open Nutrition & macros module.
+        await tester.tap(find.byKey(const Key('health_hub_nutrition_card')));
+        await tester.pumpAndSettle();
+        expect(find.text('Meal log'), findsOneWidget);
+
+        // Log a quick preset meal ('Chicken & rice bowl': 620 kcal, 52g protein).
+        await tester.tap(find.text('Log meal'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Chicken & rice bowl'));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 80)),
+        );
+        await tester.pumpAndSettle();
+
+        // Confirm NutritionScreen reflects the logged meal.
+        expect(find.text('Chicken & rice bowl'), findsOneWidget);
+
+        // Navigate back to HealthHubScreen and verify updated calories & protein.
+        await tester.pageBack();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('620'), findsOneWidget);
+        expect(find.text('52g / 170g'), findsOneWidget);
+
+        // Navigate back to TodayScreen and verify Health OS strip updated.
+        await tester.pageBack();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('today_health_os_card')),
+            matching: find.text('52g'),
+          ),
+          findsOneWidget,
+        );
+
+        expect(tester.takeException(), isNull);
+        await unmountApp(tester);
+      },
+    );
   });
 }

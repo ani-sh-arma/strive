@@ -8,11 +8,17 @@ import '../../app/providers/app_providers.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
 import '../../core/domain/anatomy_ids.dart';
+import '../../core/domain/engines/body_composition_engine.dart';
+import '../../core/domain/engines/readiness_and_cardio_engine.dart';
 import '../../core/domain/engines/unit_converter.dart';
 import '../../core/domain/entities/analytics_entities.dart';
+import '../../core/domain/entities/nutrition_entities.dart';
 import '../../core/domain/entities/preferences_entities.dart';
 import '../../core/domain/entities/workout_entities.dart';
 import '../../core/widgets/athletic_widgets.dart';
+import '../body_metrics/body_metrics_providers.dart';
+import '../cardio/cardio_providers.dart';
+import '../nutrition/nutrition_providers.dart';
 
 class TodayScreen extends ConsumerWidget {
   const TodayScreen({super.key});
@@ -28,6 +34,10 @@ class TodayScreen extends ConsumerWidget {
     final subStats = ref.watch(subMuscleStatsProvider);
     final prefs =
         ref.watch(userPreferencesProvider).valueOrNull ?? UserPreferences.defaults;
+    final readiness = ref.watch(dailyReadinessProvider);
+    final nutrition = ref.watch(todayNutritionSummaryProvider);
+    final bodySummary = ref.watch(bodyCompositionSummaryProvider);
+    final cardioSummary = ref.watch(weeklyCardioSummaryProvider);
 
     final now = DateTime.now();
     final weekAgo = now.subtract(const Duration(days: 7));
@@ -106,6 +116,18 @@ class TodayScreen extends ConsumerWidget {
                         }
                       },
                     ),
+                  const SizedBox(height: 16),
+                  _HealthOsSummaryCard(
+                    readiness: readiness,
+                    nutrition: nutrition,
+                    bodySummary: bodySummary,
+                    cardioSummary: cardioSummary,
+                    weightUnit: prefs.weightUnit,
+                    onOpenHealthOs: () => context.push('/health'),
+                    onOpenNutrition: () => context.push('/health/nutrition'),
+                    onOpenBody: () => context.push('/health/body-metrics'),
+                    onOpenCardio: () => context.push('/health/cardio'),
+                  ),
                   if (routines.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     SectionHeader(
@@ -562,6 +584,250 @@ class _ResumeWorkoutCard extends StatelessWidget {
             color: AppColors.accentEmerald,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _HealthOsSummaryCard extends StatelessWidget {
+  const _HealthOsSummaryCard({
+    required this.readiness,
+    required this.nutrition,
+    required this.bodySummary,
+    required this.cardioSummary,
+    required this.weightUnit,
+    required this.onOpenHealthOs,
+    required this.onOpenNutrition,
+    required this.onOpenBody,
+    required this.onOpenCardio,
+  });
+
+  final DailyReadinessScore readiness;
+  final DailyNutritionSummary nutrition;
+  final BodyCompositionSummary bodySummary;
+  final WeeklyCardioSummary cardioSummary;
+  final WeightUnit weightUnit;
+  final VoidCallback onOpenHealthOs;
+  final VoidCallback onOpenNutrition;
+  final VoidCallback onOpenBody;
+  final VoidCallback onOpenCardio;
+
+  Color get _readinessAccent => switch (readiness.band) {
+        ReadinessBand.peak => AppColors.accentEmerald,
+        ReadinessBand.ready => AppColors.accentCyan,
+        ReadinessBand.moderate => AppColors.accentAmber,
+        ReadinessBand.recover => AppColors.accentCoral,
+      };
+
+  String _formatStepsCompact(int steps) {
+    if (steps >= 1000) {
+      final k = steps / 1000.0;
+      return '${k.toStringAsFixed(1)}k';
+    }
+    return steps.toString();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final trendWeight = bodySummary.latestSmoothedWeightKg != null
+        ? UnitConverter.formatWeight(
+            bodySummary.latestSmoothedWeightKg!,
+            weightUnit,
+            decimals: 1,
+          )
+        : '--';
+
+    return ObsidianCard(
+      key: const Key('today_health_os_card'),
+      padding: const EdgeInsets.all(14),
+      borderRadius: 16,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.favorite_border_rounded,
+                size: 16,
+                color: AppColors.accentCyan,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Health OS',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.titleMedium,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: onOpenHealthOs,
+                style: TextButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                icon: const Icon(Icons.chevron_right_rounded, size: 16),
+                iconAlignment: IconAlignment.end,
+                label: const Text('Open Health OS'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _HealthMiniMetric(
+                  label: 'Readiness',
+                  value: readiness.score.toString(),
+                  accent: _readinessAccent,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: _HealthMiniMetric(
+                  label: 'Protein',
+                  value: '${nutrition.totalProteinG.round()}g',
+                  accent: AppColors.accentEmerald,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: _HealthMiniMetric(
+                  label: 'Trend',
+                  value: trendWeight,
+                  accent: AppColors.accentCyan,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: _HealthMiniMetric(
+                  label: 'Steps',
+                  value: _formatStepsCompact(cardioSummary.todaySteps),
+                  accent: AppColors.accentAmber,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _HealthQuickChip(
+                  label: 'Nutrition',
+                  icon: Icons.restaurant_rounded,
+                  onTap: onOpenNutrition,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _HealthQuickChip(
+                  label: 'Body',
+                  icon: Icons.monitor_weight_outlined,
+                  onTap: onOpenBody,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _HealthQuickChip(
+                  label: 'Cardio',
+                  icon: Icons.directions_run_rounded,
+                  onTap: onOpenCardio,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HealthMiniMetric extends StatelessWidget {
+  const _HealthMiniMetric({
+    required this.label,
+    required this.value,
+    required this.accent,
+  });
+
+  final String label;
+  final String value;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceElevated,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.bodySmall.copyWith(fontSize: 10.5),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.metricSmall(color: accent)
+                .copyWith(fontSize: 13.5),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HealthQuickChip extends StatelessWidget {
+  const _HealthQuickChip({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceHighest.withValues(alpha: 0.65),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppColors.borderSubtle),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 14, color: AppColors.textSecondary),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.labelSmall.copyWith(
+                  color: AppColors.textPrimary,
+                  letterSpacing: 0.1,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
