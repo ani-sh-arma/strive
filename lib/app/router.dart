@@ -5,10 +5,14 @@ import 'package:go_router/go_router.dart';
 import '../core/domain/entities/anatomy_entities.dart';
 import '../core/domain/entities/preferences_entities.dart';
 import '../features/body_map/body_map_view.dart';
+import '../features/body_metrics/body_metrics_screen.dart';
+import '../features/cardio/cardio_screen.dart';
 import '../features/exercises/exercise_detail_screen.dart';
 import '../features/exercises/exercise_library_screen.dart';
 import '../features/gamification/audit_screen.dart';
 import '../features/gamification/profile_screen.dart';
+import '../features/health/health_hub_screen.dart';
+import '../features/nutrition/nutrition_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/today/today_screen.dart';
 import '../features/workout/active_workout_screen.dart';
@@ -118,6 +122,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => ExerciseDetailScreen(
           exerciseId: state.pathParameters['id']!,
         ),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/health',
+        builder: (context, state) => const HealthHubScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/health/nutrition',
+        builder: (context, state) => const NutritionScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/health/body-metrics',
+        builder: (context, state) => const BodyMetricsScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/health/cardio',
+        builder: (context, state) => const CardioScreen(),
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
