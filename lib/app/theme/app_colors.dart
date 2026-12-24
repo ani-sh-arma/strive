@@ -1,116 +1,131 @@
 import 'package:flutter/material.dart';
 
-/// True OLED obsidian color tokens and semantic heatmap palette for STRIVE.
+/// Warm matte graphite and chalk-white color system for STRIVE.
 ///
-/// Surface hierarchy runs strictly from deep obsidian black ([oledBackground])
-/// up to elevated slate pills ([surfaceHighest]), separated by crisp 1px
-/// hairline borders ([borderSubtle]) rather than heavy drop shadows.
+/// The palette stays intentionally quiet so the 3D sculpted humanoid remains
+/// the single focal centerpiece. Surface depth moves softly from [canvas] up
+/// to [surfaceControl], separated by whisper-quiet hairline borders
+/// ([borderSubtle]) rather than drop shadows or glowing washes.
 abstract final class AppColors {
-  // Core OLED Surfaces
-  static const Color oledBackground = Color(0xFF05070B);
-  static const Color surfaceBase = Color(0xFF0C1018);
-  static const Color surfaceElevated = Color(0xFF131924);
-  static const Color surfaceHighest = Color(0xFF1B2333);
+  // Canonical Semantic Aliases (Warm Matte Graphite + Chalk White)
+  static const Color canvas = Color(0xFF0E0F12);
+  static const Color surface = Color(0xFF17191E);
+  static const Color surfaceRaised = Color(0xFF1F2229);
+  static const Color surfaceControl = Color(0xFF282C35);
+
+  static const Color ink = Color(0xFFF3F2EE);
+  static const Color inkSecondary = Color(0xFF9BA0AB);
+  static const Color inkMuted = Color(0xFF7D8391);
+
+  static const Color primaryCta = Color(0xFFF3F2EE);
+  static const Color focusBlue = Color(0xFF4F8EF7);
+  static const Color sageMint = Color(0xFF34B88A);
+  static const Color ochre = Color(0xFFE5A93C);
+  static const Color mutedCoral = Color(0xFFE05A5A);
+
+  // Core Surfaces (Legacy-compatible names mapped to refined tones)
+  static const Color oledBackground = canvas;
+  static const Color surfaceBase = surface;
+  static const Color surfaceElevated = surfaceRaised;
+  static const Color surfaceHighest = surfaceControl;
 
   // Borders & Dividers
-  static const Color borderSubtle = Color(0xFF222B3B);
-  static const Color borderStrong = Color(0xFF324056);
+  static const Color borderSubtle = Color(0xFF262A33);
+  static const Color borderStrong = Color(0xFF363C49);
 
-  // Typography Hierarchy
-  static const Color textPrimary = Color(0xFFF4F7FB);
-  static const Color textSecondary = Color(0xFF9CA9BC);
-  static const Color textMuted = Color(0xFF667387);
-  static const Color textOnAccent = Color(0xFF04110C);
+  // Typography Hierarchy (Legacy-compatible names mapped to refined tones)
+  static const Color textPrimary = ink;
+  static const Color textSecondary = inkSecondary;
+  static const Color textMuted = inkMuted;
+  static const Color textOnAccent = canvas;
 
-  // Brand & Semantic Accents
-  static const Color accentEmerald = Color(0xFF18E096);
-  static const Color accentEmeraldDeep = Color(0xFF0BAA70);
-  static const Color accentCyan = Color(0xFF38BDF8);
-  static const Color accentAmber = Color(0xFFF59E0B);
-  static const Color accentAmberDeep = Color(0xFFD97706);
-  static const Color accentCoral = Color(0xFFFF5A5F);
-  static const Color accentCoralDeep = Color(0xFFDC2626);
-  static const Color accentViolet = Color(0xFF8B5CF6);
-  static const Color accentIndigo = Color(0xFF6366F1);
+  // Brand & Semantic Accents (Calm, functional — no acid neon)
+  static const Color accentEmerald = sageMint;
+  static const Color accentEmeraldDeep = Color(0xFF26966F);
+  static const Color accentCyan = focusBlue;
+  static const Color accentAmber = ochre;
+  static const Color accentAmberDeep = Color(0xFFC48A25);
+  static const Color accentCoral = mutedCoral;
+  static const Color accentCoralDeep = Color(0xFFBD4242);
+  static const Color accentViolet = Color(0xFF8B7FD9);
+  static const Color accentIndigo = Color(0xFF6B7CF0);
 
-  // Heatmap Semantic Palette (Matches 3D WebGL Viewer Hex Contract)
-  static const Color zeroSets = Color(0xFF262F3E);
-  static const Color lowAmber = Color(0xFFF59E0B);
-  static const Color optimalEmerald = Color(0xFF18E096);
-  static const Color highCoral = Color(0xFFFF5A5F);
-  static const Color recoveryFreshCyan = Color(0xFF38BDF8);
+  // Heatmap Semantic Palette (Matches Native 3D Anatomy Viewer)
+  static const Color zeroSets = Color(0xFF3E4452);
+  static const Color lowAmber = ochre;
+  static const Color optimalEmerald = sageMint;
+  static const Color highCoral = mutedCoral;
+  static const Color recoveryFreshCyan = Color(0xFF4DA8DA);
 
   // Rank Tier Accents
-  static const Color rankBronze = Color(0xFFCD7F32);
-  static const Color rankSilver = Color(0xFFC0CBD8);
-  static const Color rankGold = Color(0xFFFACC15);
-  static const Color rankPlatinum = Color(0xFF67E8F9);
-  static const Color rankDiamond = Color(0xFF60A5FA);
-  static const Color rankObsidian = Color(0xFFA78BFA);
-  static const Color rankApex = Color(0xFF18E096);
+  static const Color rankBronze = Color(0xFFC48647);
+  static const Color rankSilver = Color(0xFFC2C7D1);
+  static const Color rankGold = Color(0xFFE5BD4C);
+  static const Color rankPlatinum = Color(0xFF7BC2D6);
+  static const Color rankDiamond = Color(0xFF699DF2);
+  static const Color rankObsidian = Color(0xFF9C91D9);
+  static const Color rankApex = sageMint;
 
   // Utility
-  static const Color scrim = Color(0xB805070B);
+  static const Color scrim = Color(0xC20E0F12);
   static const Color transparent = Colors.transparent;
 }
 
-/// Selective, purposeful gradients reserved strictly for high-value focal points.
+/// Restrained tonal gradients retained for purposeful focal surfaces and bars.
 ///
-/// **Do use on:** Rank/Hero banners, primary workout CTA, XP progress bar fill,
-/// active streak/intensity flame badges, and subtle hero surface sheen.
-/// **Do NOT use on:** Every list card, exercise row, settings tile, or bottom bar.
+/// Primary buttons default to flat chalk-white ([AppColors.primaryCta]) with
+/// zero glow. Use these subtle gradients only for progress fills, hero surface
+/// tone shifts, or rank badges—never as decorative washes on list cards.
 abstract final class AppGradients {
-  /// Subtle dark atmospheric hero surface for the main dashboard/rank header.
+  /// Whisper-subtle matte graphite surface shift for focal hero containers.
   static const LinearGradient obsidianHero = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      Color(0xFF162131),
-      Color(0xFF0E1420),
-      Color(0xFF090D14),
+      Color(0xFF1A1D24),
+      Color(0xFF14161B),
     ],
-    stops: [0.0, 0.55, 1.0],
   );
 
-  /// Primary active workout CTA and XP bar fill gradient.
+  /// Calm sage-mint progress fill for XP, quest, and volume bars.
   static const LinearGradient kineticEmerald = LinearGradient(
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
     colors: [
-      Color(0xFF18E096),
-      Color(0xFF0FC7A8),
+      Color(0xFF34B88A),
+      Color(0xFF2AA37A),
     ],
   );
 
-  /// Streak multiplier and high-intensity flame badge gradient.
+  /// Warm ochre gradient for streak and intensity highlights.
   static const LinearGradient moltenAmber = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      Color(0xFFFBBF24),
-      Color(0xFFF97316),
+      Color(0xFFE5A93C),
+      Color(0xFFCF912C),
     ],
   );
 
-  /// Reserved for Obsidian/Apex rank highlights and milestone banners.
+  /// Restrained tonal triad reserved for rank badges and milestone banners.
   static const LinearGradient rankObsidian = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      Color(0xFF6366F1),
-      Color(0xFF8B5CF6),
-      Color(0xFF18E096),
+      Color(0xFF4F8EF7),
+      Color(0xFF8B7FD9),
+      Color(0xFF34B88A),
     ],
     stops: [0.0, 0.52, 1.0],
   );
 
-  /// Ultra-subtle overhead rim sheen inside the 3D heatmap stage or focal hero card.
+  /// Ultra-subtle overhead rim sheen inside the 3D heatmap stage.
   static const LinearGradient surfaceSheen = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
     colors: [
-      Color(0x18FFFFFF),
-      Color(0x05FFFFFF),
+      Color(0x10FFFFFF),
+      Color(0x04FFFFFF),
       Color(0x00FFFFFF),
     ],
     stops: [0.0, 0.35, 1.0],
