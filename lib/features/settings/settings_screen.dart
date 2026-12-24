@@ -12,6 +12,7 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
 import '../../core/domain/entities/cloud_sync_entities.dart';
 import '../../core/domain/entities/health_sync_entities.dart';
+import '../../core/domain/entities/mastery_entities.dart';
 import '../../core/domain/entities/preferences_entities.dart';
 import '../../core/widgets/athletic_widgets.dart';
 import '../cardio/cardio_providers.dart';
@@ -22,66 +23,75 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final prefs =
-        ref.watch(userPreferencesProvider).valueOrNull ?? UserPreferences.defaults;
+    final prefs = ref.watch(userPreferencesProvider).valueOrNull ??
+        UserPreferences.defaults;
     final repo = ref.read(preferencesRepositoryProvider);
 
     Future<void> update(UserPreferences next) => repo.updatePreferences(next);
 
     return Scaffold(
-      backgroundColor: AppColors.oledBackground,
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 40),
         children: [
-          const SectionHeader(
-            title: 'Measurement units',
-            subtitle: 'Stored canonically in metric; converted strictly at display.',
+          const PlainSectionHeader(title: 'Measurement units'),
+          const SizedBox(height: 4),
+          Text(
+            'Choose how weights and distances are shown.',
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColors.inkSecondary,
+            ),
           ),
-          const SizedBox(height: 10),
-          ObsidianCard(
-            padding: const EdgeInsets.all(14),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.borderSubtle),
+            ),
             child: Column(
               children: [
                 _SegmentedPreferenceRow<WeightUnit>(
                   label: 'Weight',
-                  subtitle: 'Barbell loads & volume tonnage',
+                  subtitle: 'Weights and totals',
                   values: WeightUnit.values,
                   selected: prefs.weightUnit,
                   labelBuilder: (v) => v == WeightUnit.kg ? 'kg' : 'lb',
                   onChanged: (v) => update(prefs.copyWith(weightUnit: v)),
                 ),
-                const Divider(height: 22),
+                const Divider(color: AppColors.borderSubtle, height: 1),
                 _SegmentedPreferenceRow<DistanceUnit>(
                   label: 'Distance',
-                  subtitle: 'Cardio & route distances',
+                  subtitle: 'Cardio and route distances',
                   values: DistanceUnit.values,
                   selected: prefs.distanceUnit,
                   labelBuilder: (v) => v == DistanceUnit.km ? 'km' : 'mi',
                   onChanged: (v) => update(prefs.copyWith(distanceUnit: v)),
                 ),
-                const Divider(height: 22),
+                const Divider(color: AppColors.borderSubtle, height: 1),
                 _SegmentedPreferenceRow<BodyLengthUnit>(
                   label: 'Body measurements',
-                  subtitle: 'Circumferences & limb lengths',
+                  subtitle: 'Waist, chest, and limb sizes',
                   values: BodyLengthUnit.values,
                   selected: prefs.bodyLengthUnit,
                   labelBuilder: (v) => v == BodyLengthUnit.cm ? 'cm' : 'in',
                   onChanged: (v) => update(prefs.copyWith(bodyLengthUnit: v)),
                 ),
-                const Divider(height: 22),
+                const Divider(color: AppColors.borderSubtle, height: 1),
                 _SegmentedPreferenceRow<HeightUnit>(
                   label: 'Height',
-                  subtitle: 'Stature display format',
+                  subtitle: 'Height',
                   values: HeightUnit.values,
                   selected: prefs.heightUnit,
                   labelBuilder: (v) => v == HeightUnit.cm ? 'cm' : 'ft / in',
                   onChanged: (v) => update(prefs.copyWith(heightUnit: v)),
                 ),
-                const Divider(height: 22),
+                const Divider(color: AppColors.borderSubtle, height: 1),
                 _SegmentedPreferenceRow<EnergyUnit>(
                   label: 'Energy',
-                  subtitle: 'Calories & workout expenditure',
+                  subtitle: 'Calories and workout burn',
                   values: EnergyUnit.values,
                   selected: prefs.energyUnit,
                   labelBuilder: (v) => v == EnergyUnit.kcal ? 'kcal' : 'kJ',
@@ -90,52 +100,53 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 22),
-          const SectionHeader(
-            title: 'Volume & training logic',
-            subtitle: 'Controls heatmap thresholds and rest timer defaults.',
-          ),
+          const SizedBox(height: 24),
+          const PlainSectionHeader(title: 'Training defaults'),
           const SizedBox(height: 10),
-          ObsidianCard(
+          Container(
             padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.borderSubtle),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Muscle set counting mode', style: AppTypography.titleSmall),
+                Text('Set counting', style: AppTypography.titleSmall),
                 const SizedBox(height: 4),
                 Text(
                   prefs.volumeCountingMode == VolumeCountingMode.fractional
-                      ? 'Fractional: 1.0× primary + 0.5× secondary synergist credit.'
-                      : 'Direct only: counts only 1.0× primary target muscles.',
-                  style: AppTypography.bodySmall,
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: SegmentedButton<VolumeCountingMode>(
-                    segments: const [
-                      ButtonSegment(
-                        value: VolumeCountingMode.fractional,
-                        label: Text('Fractional (1.0 / 0.5)'),
-                      ),
-                      ButtonSegment(
-                        value: VolumeCountingMode.directOnly,
-                        label: Text('Direct only (1.0)'),
-                      ),
-                    ],
-                    selected: {prefs.volumeCountingMode},
-                    onSelectionChanged: (set) => update(
-                      prefs.copyWith(volumeCountingMode: set.first),
-                    ),
+                      ? 'Secondary muscles count as half a set.'
+                      : 'Only main target muscles count.',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.inkSecondary,
                   ),
                 ),
-                const Divider(height: 24),
+                const SizedBox(height: 10),
+                SegmentPillBar<VolumeCountingMode>(
+                  height: 46,
+                  selected: prefs.volumeCountingMode,
+                  onChanged: (mode) =>
+                      update(prefs.copyWith(volumeCountingMode: mode)),
+                  items: const [
+                    SegmentPillItem(
+                      value: VolumeCountingMode.fractional,
+                      label: 'Helpers (½ set)',
+                    ),
+                    SegmentPillItem(
+                      value: VolumeCountingMode.directOnly,
+                      label: 'Main muscles only',
+                    ),
+                  ],
+                ),
+                const Divider(color: AppColors.borderSubtle, height: 24),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(
                       child: Text(
-                        'Weekly optimal target (MAV)',
+                        'Weekly set goal',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.titleSmall,
@@ -145,15 +156,19 @@ class SettingsScreen extends ConsumerWidget {
                     Text(
                       '${prefs.defaultWeeklySetTarget} sets',
                       style: AppTypography.metricSmall(
-                        color: AppColors.accentEmerald,
+                        color: AppColors.sageMint,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Minimum effective volume (MEV) auto-scales to ${(prefs.defaultWeeklySetTarget * 0.6).round()} sets.',
-                  style: AppTypography.bodySmall,
+                  'Minimum weekly sets: ${(prefs.defaultWeeklySetTarget * 0.6).round()} sets',
+                  style: AppTypography.tabular(
+                    AppTypography.bodySmall.copyWith(
+                      color: AppColors.inkSecondary,
+                    ),
+                  ),
                 ),
                 Slider(
                   value: prefs.defaultWeeklySetTarget.toDouble().clamp(6, 22),
@@ -164,35 +179,52 @@ class SettingsScreen extends ConsumerWidget {
                     prefs.copyWith(defaultWeeklySetTarget: v.round()),
                   ),
                 ),
-                const Divider(height: 20),
-                Text('Default rest timer', style: AppTypography.titleSmall),
+                const Divider(color: AppColors.borderSubtle, height: 20),
+                Text('Rest timer', style: AppTypography.titleSmall),
                 const SizedBox(height: 8),
-                Row(
-                  children: [60, 90, 120, 180].map((sec) {
-                    final selected = prefs.defaultRestSeconds == sec;
-                    return Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(right: sec == 180 ? 0 : 8),
-                        child: ChoiceChip(
-                          label: Center(child: Text('${sec}s')),
-                          selected: selected,
-                          onSelected: (_) =>
-                              update(prefs.copyWith(defaultRestSeconds: sec)),
-                        ),
-                      ),
-                    );
-                  }).toList(),
+                SegmentPillBar<int>(
+                  height: 42,
+                  selected: prefs.defaultRestSeconds,
+                  onChanged: (sec) =>
+                      update(prefs.copyWith(defaultRestSeconds: sec)),
+                  items: const [
+                    SegmentPillItem(value: 60, label: '60s'),
+                    SegmentPillItem(value: 90, label: '90s'),
+                    SegmentPillItem(value: 120, label: '120s'),
+                    SegmentPillItem(value: 180, label: '180s'),
+                  ],
                 ),
-                const Divider(height: 24),
+                const Divider(color: AppColors.borderSubtle, height: 24),
+                Text('Body model', style: AppTypography.titleSmall),
+                const SizedBox(height: 8),
+                SegmentPillBar<PhysiquePreset>(
+                  height: 44,
+                  selected: prefs.physiquePreset,
+                  onChanged: (preset) =>
+                      update(prefs.copyWith(physiquePreset: preset)),
+                  items: const [
+                    SegmentPillItem(
+                      value: PhysiquePreset.male,
+                      label: 'Male',
+                    ),
+                    SegmentPillItem(
+                      value: PhysiquePreset.female,
+                      label: 'Female',
+                    ),
+                  ],
+                ),
+                const Divider(color: AppColors.borderSubtle, height: 24),
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
                   title: Text(
-                    'Prefer 2D body heatmap',
+                    'Use 2D body map',
                     style: AppTypography.titleSmall,
                   ),
                   subtitle: Text(
-                    'Saves battery or skips WebGL 3D rendering on older devices.',
-                    style: AppTypography.bodySmall,
+                    'Saves battery or skips 3D rendering on older phones.',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.inkSecondary,
+                    ),
                   ),
                   value: prefs.prefer2dHeatmap,
                   onChanged: (v) => update(prefs.copyWith(prefer2dHeatmap: v)),
@@ -200,61 +232,52 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 24),
           const _HealthPlatformSyncSection(),
-          const SizedBox(height: 22),
+          const SizedBox(height: 24),
           const _CloudSyncAndExportSection(),
-          const SizedBox(height: 22),
-          const SectionHeader(
-            title: 'Offline data portability',
-            subtitle:
-                'Export or restore 100% of your ${AppBrand.name} workouts, routines, and XP as JSON.',
+          const SizedBox(height: 24),
+          const PlainSectionHeader(title: 'Backup & restore'),
+          const SizedBox(height: 4),
+          FlatActionRow(
+            leadingIcon: Icons.file_upload_outlined,
+            leadingColor: AppColors.sageMint,
+            title: 'Export backup JSON',
+            subtitle: 'Copy a full snapshot of your workouts and history.',
+            showDivider: true,
+            onTap: () => _exportBackup(context, ref),
           ),
-          const SizedBox(height: 10),
-          ObsidianCard(
+          FlatActionRow(
+            leadingIcon: Icons.file_download_outlined,
+            leadingColor: AppColors.focusBlue,
+            title: 'Import backup JSON',
+            subtitle: 'Restore workouts, routines, and settings from JSON.',
+            onTap: () => _importBackup(context, ref),
+          ),
+          const SizedBox(height: 24),
+          const PlainSectionHeader(title: 'About & credits'),
+          const SizedBox(height: 8),
+          Container(
             padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.borderSubtle),
+            ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(
-                    Icons.file_upload_outlined,
-                    color: AppColors.accentEmerald,
-                  ),
-                  title: Text(
-                    'Export backup JSON',
-                    style: AppTypography.titleSmall,
-                  ),
-                  subtitle: Text(
-                    'Generate and copy a portable snapshot of all user data.',
-                    style: AppTypography.bodySmall,
-                  ),
-                  trailing: const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.textMuted,
-                  ),
-                  onTap: () => _exportBackup(context, ref),
+                Text(
+                  AppBrand.name,
+                  style: AppTypography.titleSmall,
                 ),
-                const Divider(height: 12),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(
-                    Icons.file_download_outlined,
-                    color: AppColors.accentCyan,
+                const SizedBox(height: 6),
+                Text(
+                  '3D anatomy models adapted from human-muscle-rig © 2026 Robin Neubauer and BodyParts3D © The Database Center for Life Science (CC BY 4.0).',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.inkSecondary,
+                    height: 1.5,
                   ),
-                  title: Text(
-                    'Import backup JSON',
-                    style: AppTypography.titleSmall,
-                  ),
-                  subtitle: Text(
-                    'Restore workouts, routines, XP, and preferences from JSON.',
-                    style: AppTypography.bodySmall,
-                  ),
-                  trailing: const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.textMuted,
-                  ),
-                  onTap: () => _importBackup(context, ref),
                 ),
               ],
             ),
@@ -287,7 +310,7 @@ class SettingsScreen extends ConsumerWidget {
                   constraints: const BoxConstraints(maxHeight: 220),
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppColors.oledBackground,
+                    color: AppColors.canvas,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppColors.borderSubtle),
                   ),
@@ -297,7 +320,7 @@ class SettingsScreen extends ConsumerWidget {
                       style: AppTypography.bodySmall.copyWith(
                         fontFamily: 'monospace',
                         fontSize: 10.5,
-                        color: AppColors.textSecondary,
+                        color: AppColors.inkSecondary,
                       ),
                     ),
                   ),
@@ -312,15 +335,16 @@ class SettingsScreen extends ConsumerWidget {
             ),
             ElevatedButton.icon(
               onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
                 await Clipboard.setData(ClipboardData(text: json));
                 if (context.mounted) {
                   Navigator.of(context).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Backup JSON copied to clipboard.'),
-                    ),
-                  );
                 }
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: Text('Backup JSON copied to clipboard.'),
+                  ),
+                );
               },
               icon: const Icon(Icons.copy_rounded, size: 16),
               label: const Text('Copy'),
@@ -339,34 +363,40 @@ class SettingsScreen extends ConsumerWidget {
 
   Future<void> _importBackup(BuildContext context, WidgetRef ref) async {
     final controller = TextEditingController();
-    final payload = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Import backup JSON'),
-        content: TextField(
-          controller: controller,
-          maxLines: 7,
-          style: AppTypography.bodySmall.copyWith(
-            fontFamily: 'monospace',
-            color: AppColors.textPrimary,
+    String? payload;
+    try {
+      payload = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Import backup JSON'),
+          content: TextField(
+            controller: controller,
+            maxLines: 7,
+            style: AppTypography.bodySmall.copyWith(
+              fontFamily: 'monospace',
+              color: AppColors.ink,
+            ),
+            decoration: const InputDecoration(
+              hintText: 'Paste JSON exported from ${AppBrand.name}…',
+            ),
           ),
-          decoration: const InputDecoration(
-            hintText: 'Paste JSON exported from ${AppBrand.name}…',
-          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(controller.text.trim()),
+              child: const Text('Restore'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-            child: const Text('Restore'),
-          ),
-        ],
-      ),
-    );
-    if (payload == null || payload.isEmpty) return;
+      );
+    } finally {
+      controller.dispose();
+    }
+    if (payload == null || payload.isEmpty || !context.mounted) return;
     try {
       await ref.read(backupRepositoryProvider).importFromJson(payload);
       if (context.mounted) {
@@ -406,7 +436,7 @@ class _HealthPlatformSyncSectionState
       final message = result.granted
           ? 'Synced latest health metrics.'
           : (result.status.lastError ??
-              'Platform sync unavailable — use manual check-ins in Health OS.');
+              'Health sync unavailable. Use manual check-ins in Body & daily habits.');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message)),
       );
@@ -431,21 +461,19 @@ class _HealthPlatformSyncSectionState
 
   (String label, Color color) _permissionBadge(HealthSyncStatus? status) {
     if (status == null || status.platform == HealthPlatform.manualOnly) {
-      return ('Manual', AppColors.textSecondary);
+      return ('Manual', AppColors.inkSecondary);
     }
     return switch (status.permissionState) {
-      HealthPermissionState.granted => ('Granted', AppColors.accentEmerald),
-      HealthPermissionState.denied => ('Denied', AppColors.accentCoral),
-      HealthPermissionState.notRequested =>
-        ('Not requested', AppColors.accentAmber),
-      HealthPermissionState.unavailable =>
-        ('Unavailable', AppColors.textMuted),
+      HealthPermissionState.granted => ('Granted', AppColors.sageMint),
+      HealthPermissionState.denied => ('Denied', AppColors.mutedCoral),
+      HealthPermissionState.notRequested => ('Not requested', AppColors.ochre),
+      HealthPermissionState.unavailable => ('Unavailable', AppColors.inkMuted),
     };
   }
 
   String _statusSubtitle(HealthSyncStatus? status) {
     if (status == null) {
-      return 'Manual check-ins only — wearable sync unavailable on this device.';
+      return 'Manual check-ins only. Wearable sync is unavailable on this device.';
     }
     if (status.lastSyncedAt != null) {
       final formatted =
@@ -457,9 +485,9 @@ class _HealthPlatformSyncSectionState
     }
     if (status.platform == HealthPlatform.manualOnly ||
         status.permissionState == HealthPermissionState.unavailable) {
-      return 'Manual check-ins only — wearable sync unavailable on this device.';
+      return 'Manual check-ins only. Wearable sync is unavailable on this device.';
     }
-    return 'Not synced yet. Tap Sync now to request permissions and pull data.';
+    return 'Not synced yet. Tap Sync now to pull recent sleep and steps.';
   }
 
   @override
@@ -471,14 +499,16 @@ class _HealthPlatformSyncSectionState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(
-          title: 'Health platform sync',
-          subtitle: 'Connect Apple Health or Health Connect for readiness data.',
-        ),
+        const PlainSectionHeader(title: 'Health sync'),
         const SizedBox(height: 10),
-        ObsidianCard(
+        Container(
           key: const Key('settings_health_sync_card'),
           padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.borderSubtle),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -487,7 +517,7 @@ class _HealthPlatformSyncSectionState
                   const Icon(
                     Icons.health_and_safety_outlined,
                     size: 20,
-                    color: AppColors.accentCyan,
+                    color: AppColors.focusBlue,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -514,7 +544,6 @@ class _HealthPlatformSyncSectionState
                       badgeLabel,
                       style: AppTypography.labelSmall.copyWith(
                         color: badgeColor,
-                        letterSpacing: 0.1,
                       ),
                     ),
                   ),
@@ -524,7 +553,7 @@ class _HealthPlatformSyncSectionState
               Text(
                 _statusSubtitle(status),
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: AppColors.inkSecondary,
                 ),
               ),
               const SizedBox(height: 12),
@@ -553,7 +582,10 @@ class _HealthPlatformSyncSectionState
                         Icons.favorite_border_rounded,
                         size: 16,
                       ),
-                      label: const Text('Open Health OS'),
+                      label: const Text(
+                        'Daily habits',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                 ],
@@ -570,12 +602,12 @@ class _CloudSyncAndExportSection extends ConsumerWidget {
   const _CloudSyncAndExportSection();
 
   Color _stateColor(SyncState state) => switch (state) {
-        SyncState.offlineOnly => AppColors.textSecondary,
-        SyncState.idle => AppColors.accentCyan,
-        SyncState.syncing => AppColors.accentCyan,
-        SyncState.synced => AppColors.accentEmerald,
-        SyncState.conflict => AppColors.accentAmber,
-        SyncState.error => AppColors.accentCoral,
+        SyncState.offlineOnly => AppColors.inkSecondary,
+        SyncState.idle => AppColors.focusBlue,
+        SyncState.syncing => AppColors.focusBlue,
+        SyncState.synced => AppColors.sageMint,
+        SyncState.conflict => AppColors.ochre,
+        SyncState.error => AppColors.mutedCoral,
       };
 
   @override
@@ -591,14 +623,16 @@ class _CloudSyncAndExportSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(
-          title: 'Cloud sync & data export',
-          subtitle: 'Optional Supabase backup, physique cards, and CSV export.',
-        ),
+        const PlainSectionHeader(title: 'Cloud sync & export'),
         const SizedBox(height: 10),
-        ObsidianCard(
+        Container(
           key: const Key('settings_cloud_sync_card'),
           padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.borderSubtle),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -607,7 +641,7 @@ class _CloudSyncAndExportSection extends ConsumerWidget {
                   const Icon(
                     Icons.cloud_outlined,
                     size: 20,
-                    color: AppColors.accentEmerald,
+                    color: AppColors.sageMint,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -635,7 +669,6 @@ class _CloudSyncAndExportSection extends ConsumerWidget {
                       status.state.displayName,
                       style: AppTypography.labelSmall.copyWith(
                         color: badgeColor,
-                        letterSpacing: 0.1,
                       ),
                     ),
                   ),
@@ -644,20 +677,20 @@ class _CloudSyncAndExportSection extends ConsumerWidget {
               const SizedBox(height: 8),
               if (cursor != null)
                 Text(
-                  'Cursor: ${cursor.cursorToken}',
+                  'Last sync point: ${cursor.cursorToken}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.tabular(
                     AppTypography.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: AppColors.inkSecondary,
                     ),
                   ),
                 )
               else
                 Text(
-                  'All data stays local until you configure optional cloud sync.',
+                  'All data stays on your device until you turn on cloud sync.',
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: AppColors.inkSecondary,
                   ),
                 ),
               const SizedBox(height: 12),
@@ -707,36 +740,47 @@ class _SegmentedPreferenceRow<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: AppTypography.titleSmall),
-              const SizedBox(height: 2),
-              Text(subtitle, style: AppTypography.bodySmall),
-            ],
-          ),
-        ),
-        const SizedBox(width: 10),
-        SegmentedButton<T>(
-          showSelectedIcon: false,
-          segments: values
-              .map(
-                (v) => ButtonSegment<T>(
-                  value: v,
-                  label: Text(
-                    labelBuilder(v),
-                    style: const TextStyle(fontSize: 12),
+    final showSubtitle = subtitle != label;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: AppTypography.titleSmall),
+                if (showSubtitle) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.inkSecondary,
+                    ),
                   ),
-                ),
-              )
-              .toList(),
-          selected: {selected},
-          onSelectionChanged: (s) => onChanged(s.first),
-        ),
-      ],
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          SegmentedButton<T>(
+            showSelectedIcon: false,
+            segments: values
+                .map(
+                  (v) => ButtonSegment<T>(
+                    value: v,
+                    label: Text(
+                      labelBuilder(v),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                )
+                .toList(),
+            selected: {selected},
+            onSelectionChanged: (s) => onChanged(s.first),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -136,7 +136,7 @@ void main() {
         );
         await pumpSettled(tester);
 
-        expect(find.text('Weekly quests'), findsOneWidget);
+        expect(find.text('Weekly goals'), findsOneWidget);
         expect(find.text('Train all 11 muscle groups'), findsOneWidget);
         expect(find.text('Complete 3 strength workouts'), findsOneWidget);
         expect(find.text('Log 3 cardio sessions'), findsOneWidget);
