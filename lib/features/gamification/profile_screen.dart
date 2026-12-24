@@ -125,10 +125,33 @@ class ProfileScreen extends ConsumerWidget {
     return FlatActionRow(
       title: session.name,
       subtitle: '$dateStr, $durationStr',
-      trailingText: '${session.completedWorkingSetCount} sets',
       showChevron: false,
       showDivider: showDivider,
-      onTap: () => _confirmDeleteSession(context, ref, session),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '${session.completedWorkingSetCount} sets',
+            style: AppTypography.tabular(
+              AppTypography.bodyMedium.copyWith(
+                color: AppColors.inkSecondary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          IconButton(
+            onPressed: () => _confirmDeleteSession(context, ref, session),
+            tooltip: 'Delete workout',
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            padding: EdgeInsets.zero,
+            icon: const Icon(
+              Icons.delete_outline_rounded,
+              size: 20,
+              color: AppColors.inkMuted,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -150,7 +173,7 @@ class ProfileScreen extends ConsumerWidget {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.mutedCoral,
-              foregroundColor: AppColors.ink,
+              foregroundColor: AppColors.canvas,
             ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Delete'),

@@ -157,7 +157,7 @@ class ConsistencyHeatmapCard extends StatelessWidget {
                       padding: const EdgeInsets.only(left: dayLabelWidth + 6),
                       child: SizedBox(
                         width: gridWidth,
-                        height: 16,
+                        height: 18,
                         child: Stack(
                           clipBehavior: Clip.none,
                           children: [
@@ -172,7 +172,7 @@ class ConsistencyHeatmapCard extends StatelessWidget {
                                   child: Text(
                                     monthHeaders[w]!,
                                     style: AppTypography.labelSmall.copyWith(
-                                      fontSize: 9.5,
+                                      fontSize: 11,
                                       letterSpacing: 0.1,
                                       color: AppColors.inkMuted,
                                     ),
@@ -206,7 +206,7 @@ class ConsistencyHeatmapCard extends StatelessWidget {
                                 child: Text(
                                   label,
                                   style: AppTypography.labelSmall.copyWith(
-                                    fontSize: 9.5,
+                                    fontSize: 11,
                                     letterSpacing: 0,
                                     color: AppColors.inkMuted,
                                   ),
@@ -298,7 +298,7 @@ class ConsistencyHeatmapCard extends StatelessWidget {
                   Text(
                     'Less',
                     style: AppTypography.labelSmall.copyWith(
-                      fontSize: 9.5,
+                      fontSize: 11,
                       letterSpacing: 0,
                       color: AppColors.inkMuted,
                     ),
@@ -324,7 +324,7 @@ class ConsistencyHeatmapCard extends StatelessWidget {
                   Text(
                     'More',
                     style: AppTypography.labelSmall.copyWith(
-                      fontSize: 9.5,
+                      fontSize: 11,
                       letterSpacing: 0,
                       color: AppColors.inkMuted,
                     ),
@@ -362,22 +362,28 @@ class _SummaryMetric extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.metricMedium(color: accentColor)
-                .copyWith(fontSize: 15),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: AppTypography.metricMedium(color: accentColor)
+                  .copyWith(fontSize: 15),
+            ),
           ),
           const SizedBox(height: 2),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.labelSmall.copyWith(
-              fontSize: 10,
-              letterSpacing: 0.1,
-              color: AppColors.inkSecondary,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: AppTypography.labelSmall.copyWith(
+                fontSize: 11,
+                letterSpacing: 0.1,
+                color: AppColors.inkSecondary,
+              ),
             ),
           ),
         ],

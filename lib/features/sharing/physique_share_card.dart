@@ -72,32 +72,21 @@ class PhysiqueShareCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(21),
-        child: Stack(
-          children: [
-            const Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(gradient: AppGradients.surfaceSheen),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _buildHeader(rankColor),
-                  const SizedBox(height: 12),
-                  _buildHeatmapStage(),
-                  const SizedBox(height: 12),
-                  _buildKpiGrid(tonnage),
-                  const SizedBox(height: 12),
-                  _buildFooterPills(readinessColor),
-                ],
-              ),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildHeader(rankColor),
+              const SizedBox(height: 10),
+              _buildHeatmapStage(),
+              const SizedBox(height: 10),
+              _buildKpiGrid(tonnage),
+              const SizedBox(height: 10),
+              _buildFooterPills(readinessColor),
+            ],
+          ),
         ),
       ),
     );
@@ -164,7 +153,7 @@ class PhysiqueShareCard extends StatelessWidget {
                 border: Border.all(color: rankColor.withValues(alpha: 0.45)),
               ),
               child: Text(
-                '${summary.rankTierName} · Lvl ${summary.level}',
+                '${summary.rankTierName} Lvl ${summary.level}',
                 style: AppTypography.metricSmall(color: rankColor).copyWith(
                   fontSize: 11,
                 ),
@@ -175,7 +164,7 @@ class PhysiqueShareCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  gradient: AppGradients.moltenAmber,
+                  color: AppColors.ochre,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Row(
@@ -205,9 +194,9 @@ class PhysiqueShareCard extends StatelessWidget {
 
   Widget _buildHeatmapStage() {
     return Container(
-      height: 192,
+      height: 228,
       decoration: BoxDecoration(
-        color: AppColors.oledBackground.withValues(alpha: 0.72),
+        color: AppColors.canvas.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.borderSubtle),
       ),
@@ -248,7 +237,7 @@ class PhysiqueShareCard extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Row(
           children: [
             Expanded(
@@ -307,7 +296,7 @@ class PhysiqueShareCard extends StatelessWidget {
               border: Border.all(color: AppColors.borderSubtle),
             ),
             child: Text(
-              '${entry.key} · Lvl ${entry.value}',
+              '${entry.key} Lvl ${entry.value}',
               style: AppTypography.metricSmall(color: AppColors.textSecondary)
                   .copyWith(fontSize: 11),
             ),
@@ -352,7 +341,7 @@ class _ShareKpiTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.surfaceBase.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(14),
@@ -370,7 +359,7 @@ class _ShareKpiTile extends StatelessWidget {
               letterSpacing: 0.15,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           Text(
             value,
             maxLines: 1,

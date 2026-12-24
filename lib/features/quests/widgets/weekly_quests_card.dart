@@ -252,7 +252,7 @@ class _GoalRowState extends ConsumerState<_GoalRow> {
                 label: _isClaiming
                     ? 'Claiming...'
                     : 'Claim +${quest.xpReward} XP',
-                height: 40,
+                height: 44,
                 borderRadius: 10,
                 expanded: false,
                 isLoading: _isClaiming,

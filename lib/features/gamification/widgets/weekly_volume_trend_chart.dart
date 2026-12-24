@@ -95,14 +95,15 @@ class _WeeklyVolumeTrendChartState extends State<WeeklyVolumeTrendChart> {
             ],
           ),
           const SizedBox(height: 12),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               _MetricToggleChip(
                 label: 'Working sets',
                 selected: _metric == _VolumeTrendMetric.sets,
                 onTap: () => setState(() => _metric = _VolumeTrendMetric.sets),
               ),
-              const SizedBox(width: 8),
               _MetricToggleChip(
                 label: 'Tonnage (${widget.weightUnit.symbol})',
                 selected: _metric == _VolumeTrendMetric.tonnage,
@@ -313,6 +314,7 @@ class _RangeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(7);
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
@@ -324,26 +326,47 @@ class _RangeSelector extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: options.map((w) {
           final isActive = w == selected;
-          return GestureDetector(
-            onTap: () => onSelected(w),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-              decoration: BoxDecoration(
-                color: isActive
-                    ? AppColors.surfaceControl
-                    : AppColors.transparent,
-                borderRadius: BorderRadius.circular(7),
-                border: isActive
-                    ? Border.all(color: AppColors.borderStrong, width: 0.8)
-                    : null,
-              ),
-              child: Text(
-                '${w}w',
-                style: AppTypography.metricSmall(
+          return Semantics(
+            button: true,
+            selected: isActive,
+            label: '$w weeks',
+            child: Material(
+              color: AppColors.transparent,
+              borderRadius: radius,
+              child: Ink(
+                decoration: BoxDecoration(
                   color: isActive
-                      ? AppColors.sageMint
-                      : AppColors.inkMuted,
-                ).copyWith(fontSize: 11),
+                      ? AppColors.surfaceControl
+                      : AppColors.transparent,
+                  borderRadius: radius,
+                  border: isActive
+                      ? Border.all(color: AppColors.borderStrong, width: 0.8)
+                      : null,
+                ),
+                child: InkWell(
+                  borderRadius: radius,
+                  onTap: () => onSelected(w),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 38,
+                    ),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 9),
+                        child: Text(
+                          '${w}w',
+                          style: AppTypography.metricSmall(
+                            color: isActive
+                                ? AppColors.sageMint
+                                : AppColors.inkMuted,
+                          ).copyWith(fontSize: 11),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           );
@@ -366,27 +389,50 @@ class _MetricToggleChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: selected
-              ? AppColors.sageMint.withValues(alpha: 0.14)
-              : AppColors.surfaceRaised,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
+    final radius = BorderRadius.circular(999);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Material(
+        color: AppColors.transparent,
+        borderRadius: radius,
+        child: Ink(
+          decoration: BoxDecoration(
             color: selected
-                ? AppColors.sageMint.withValues(alpha: 0.45)
-                : AppColors.borderSubtle,
+                ? AppColors.sageMint.withValues(alpha: 0.14)
+                : AppColors.surfaceRaised,
+            borderRadius: radius,
+            border: Border.all(
+              color: selected
+                  ? AppColors.sageMint.withValues(alpha: 0.45)
+                  : AppColors.borderSubtle,
+            ),
           ),
-        ),
-        child: Text(
-          label,
-          style: AppTypography.labelSmall.copyWith(
-            color: selected ? AppColors.sageMint : AppColors.inkSecondary,
-            letterSpacing: 0.1,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 38),
+              child: Center(
+                widthFactor: 1,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  child: Text(
+                    label,
+                    style: AppTypography.labelSmall.copyWith(
+                      color: selected
+                          ? AppColors.sageMint
+                          : AppColors.inkSecondary,
+                      letterSpacing: 0.1,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),

@@ -248,8 +248,8 @@ class _MuscleGroupBarRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            SizedBox(
-              width: 36,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 36),
               child: Text(
                 setLabel,
                 textAlign: TextAlign.right,
@@ -613,8 +613,8 @@ class _SubMuscleDetailRow extends StatelessWidget {
             style: TextButton.styleFrom(
               foregroundColor: AppColors.ink,
               backgroundColor: AppColors.surfaceControl,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              minimumSize: const Size(0, 34),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              minimumSize: const Size(52, 42),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(9),

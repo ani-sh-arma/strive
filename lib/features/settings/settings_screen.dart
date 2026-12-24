@@ -124,21 +124,10 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                SegmentPillBar<VolumeCountingMode>(
-                  height: 46,
+                _VolumeModePillBar(
                   selected: prefs.volumeCountingMode,
                   onChanged: (mode) =>
                       update(prefs.copyWith(volumeCountingMode: mode)),
-                  items: const [
-                    SegmentPillItem(
-                      value: VolumeCountingMode.fractional,
-                      label: 'Helpers (½ set)',
-                    ),
-                    SegmentPillItem(
-                      value: VolumeCountingMode.directOnly,
-                      label: 'Main muscles only',
-                    ),
-                  ],
                 ),
                 const Divider(color: AppColors.borderSubtle, height: 24),
                 Row(
@@ -366,40 +355,10 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _importBackup(BuildContext context, WidgetRef ref) async {
-    final controller = TextEditingController();
-    String? payload;
-    try {
-      payload = await showDialog<String>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Import backup JSON'),
-          content: TextField(
-            controller: controller,
-            maxLines: 7,
-            style: AppTypography.bodySmall.copyWith(
-              fontFamily: 'monospace',
-              color: AppColors.ink,
-            ),
-            decoration: const InputDecoration(
-              hintText: 'Paste JSON exported from ${AppBrand.name}…',
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () =>
-                  Navigator.of(dialogContext).pop(controller.text.trim()),
-              child: const Text('Restore'),
-            ),
-          ],
-        ),
-      );
-    } finally {
-      controller.dispose();
-    }
+    final payload = await showDialog<String>(
+      context: context,
+      builder: (_) => const _ImportBackupDialog(),
+    );
     if (payload == null || payload.isEmpty || !context.mounted) return;
     try {
       await ref.read(backupRepositoryProvider).importFromJson(payload);
@@ -415,6 +374,138 @@ class SettingsScreen extends ConsumerWidget {
         );
       }
     }
+  }
+}
+
+class _ImportBackupDialog extends StatefulWidget {
+  const _ImportBackupDialog();
+
+  @override
+  State<_ImportBackupDialog> createState() => _ImportBackupDialogState();
+}
+
+class _ImportBackupDialogState extends State<_ImportBackupDialog> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Import backup JSON'),
+      content: TextField(
+        controller: _controller,
+        maxLines: 7,
+        style: AppTypography.bodySmall.copyWith(
+          fontFamily: 'monospace',
+          color: AppColors.ink,
+        ),
+        decoration: const InputDecoration(
+          hintText: 'Paste JSON exported from ${AppBrand.name}…',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
+          child: const Text('Restore'),
+        ),
+      ],
+    );
+  }
+}
+
+class _VolumeModePillBar extends StatelessWidget {
+  const _VolumeModePillBar({
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final VolumeCountingMode selected;
+  final ValueChanged<VolumeCountingMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    const items = <(VolumeCountingMode, String)>[
+      (VolumeCountingMode.fractional, 'Helpers (½ set)'),
+      (VolumeCountingMode.directOnly, 'Main muscles only'),
+    ];
+
+    return Container(
+      constraints: const BoxConstraints(minHeight: 46),
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.borderSubtle, width: 1),
+      ),
+      child: Row(
+        children: [
+          for (final (value, label) in items)
+            Expanded(
+              child: Semantics(
+                selected: value == selected,
+                button: true,
+                label: label,
+                child: Material(
+                  color: AppColors.transparent,
+                  borderRadius: BorderRadius.circular(9),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(9),
+                    onTap: () {
+                      if (value != selected) {
+                        onChanged(value);
+                      }
+                    },
+                    splashColor: AppColors.ink.withValues(alpha: 0.08),
+                    highlightColor:
+                        AppColors.surfaceControl.withValues(alpha: 0.3),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      constraints: const BoxConstraints(minHeight: 38),
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: value == selected
+                            ? AppColors.surfaceControl
+                            : AppColors.transparent,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: AppTypography.labelMedium.copyWith(
+                            fontSize: 12.5,
+                            color: value == selected
+                                ? AppColors.ink
+                                : AppColors.inkSecondary,
+                            fontWeight: value == selected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 
@@ -745,45 +836,64 @@ class _SegmentedPreferenceRow<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final showSubtitle = subtitle != label;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: AppTypography.titleSmall),
-                if (showSubtitle) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.inkSecondary,
-                    ),
-                  ),
-                ],
-              ],
+    final textScale = MediaQuery.textScalerOf(context).scale(14);
+    final labelBlock = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: AppTypography.titleSmall),
+        if (showSubtitle) ...[
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColors.inkSecondary,
             ),
           ),
-          const SizedBox(width: 10),
-          SegmentedButton<T>(
-            showSelectedIcon: false,
-            segments: values
-                .map(
-                  (v) => ButtonSegment<T>(
-                    value: v,
-                    label: Text(
-                      labelBuilder(v),
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                  ),
-                )
-                .toList(),
-            selected: {selected},
-            onSelectionChanged: (s) => onChanged(s.first),
-          ),
         ],
+      ],
+    );
+    final control = SegmentedButton<T>(
+      showSelectedIcon: false,
+      segments: values
+          .map(
+            (v) => ButtonSegment<T>(
+              value: v,
+              label: Text(
+                labelBuilder(v),
+                maxLines: 1,
+                softWrap: false,
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
+          )
+          .toList(),
+      selected: {selected},
+      onSelectionChanged: (s) => onChanged(s.first),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stackVertically = constraints.maxWidth < 360 || textScale > 16;
+          if (stackVertically) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                labelBlock,
+                const SizedBox(height: 10),
+                control,
+              ],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: labelBlock),
+              const SizedBox(width: 10),
+              control,
+            ],
+          );
+        },
       ),
     );
   }

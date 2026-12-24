@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../app/providers/phase4_providers.dart';
 import '../../app/theme/app_colors.dart';
@@ -198,7 +199,7 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Resolved ${conflict.entityType} (${strategy.displayName}).',
+              'Resolved ${_friendlyEntityType(conflict.entityType)} (${strategy.displayName}).',
             ),
           ),
         );
@@ -251,22 +252,11 @@ class _CloudSyncSheetState extends ConsumerState<CloudSyncSheet> {
         child: Padding(
           padding: EdgeInsets.only(bottom: bottomInset),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Center(
-                  child: Container(
-                    width: 38,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.borderStrong,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
                 Row(
                   children: [
                     Expanded(
@@ -801,7 +791,7 @@ class _ConflictCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  conflict.entityType,
+                  _friendlyEntityType(conflict.entityType),
                   style: AppTypography.titleSmall,
                 ),
               ),
@@ -809,7 +799,7 @@ class _ConflictCard extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            conflict.entityId,
+            conflict.entityType,
             style: AppTypography.bodySmall,
           ),
           const SizedBox(height: 10),
@@ -940,13 +930,19 @@ class _ResolutionPill extends StatelessWidget {
         child: InkWell(
           borderRadius: radius,
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            child: Text(
-              label,
-              style: AppTypography.labelSmall.copyWith(
-                color: highlighted ? accent : AppColors.textPrimary,
-                letterSpacing: 0.1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 40),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  label,
+                  style: AppTypography.labelSmall.copyWith(
+                    color: highlighted ? accent : AppColors.textPrimary,
+                    letterSpacing: 0.1,
+                  ),
+                ),
               ),
             ),
           ),
@@ -956,12 +952,24 @@ class _ResolutionPill extends StatelessWidget {
   }
 }
 
+String _friendlyEntityType(String entityType) => switch (entityType) {
+      'workoutSessions' || 'sessions' => 'Workouts',
+      'routines' => 'Routines',
+      'customExercises' => 'Custom exercises',
+      'xpEvents' => 'XP history',
+      'nutritionEntries' => 'Meals',
+      'waterLogs' => 'Water logs',
+      'bodyWeightLogs' => 'Body weight',
+      'bodyMeasurements' => 'Body measurements',
+      'progressPhotos' => 'Progress photos',
+      'cardioSessions' => 'Cardio',
+      'dailyActivities' => 'Daily activity',
+      'healthSnapshots' => 'Health snapshots',
+      'jointPainCheckIns' => 'Pain check-ins',
+      'mobilityDrillCompletions' => 'Mobility drills',
+      _ => entityType,
+    };
+
 String _formatTimestamp(DateTime dateTime) {
-  final utc = dateTime.toUtc();
-  final y = utc.year.toString().padLeft(4, '0');
-  final m = utc.month.toString().padLeft(2, '0');
-  final d = utc.day.toString().padLeft(2, '0');
-  final hh = utc.hour.toString().padLeft(2, '0');
-  final mm = utc.minute.toString().padLeft(2, '0');
-  return '$y-$m-$d $hh:${mm}Z';
+  return DateFormat('MMM d, h:mm a').format(dateTime.toLocal());
 }

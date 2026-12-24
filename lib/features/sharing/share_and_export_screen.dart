@@ -43,9 +43,9 @@ class _ShareAndExportScreenState extends ConsumerState<ShareAndExportScreen> {
     final cardioCsv = ref.watch(cardioCsvProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.oledBackground,
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        backgroundColor: AppColors.oledBackground,
+        backgroundColor: AppColors.canvas,
         surfaceTintColor: Colors.transparent,
         title: const Text('Share & export'),
       ),
@@ -60,7 +60,7 @@ class _ShareAndExportScreenState extends ConsumerState<ShareAndExportScreen> {
               preferences: prefs,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           GradientAccentButton(
             key: const Key('copy_coach_report_cta'),
             label: 'Copy coach report',
@@ -88,12 +88,12 @@ class _ShareAndExportScreenState extends ConsumerState<ShareAndExportScreen> {
               label: const Text('Capture card PNG'),
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           const SectionHeader(
             title: 'Coach read-only share link',
             subtitle: 'Share a compact offline snapshot with zero login.',
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           _buildShareCodeCard(shareCode, prefs),
           const SizedBox(height: 24),
           const SectionHeader(
@@ -338,24 +338,28 @@ class _ShareAndExportScreenState extends ConsumerState<ShareAndExportScreen> {
           ),
           content: SizedBox(
             width: double.maxFinite,
-            height: 300,
-            child: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColors.oledBackground,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.borderSubtle),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.5,
               ),
-              child: SingleChildScrollView(
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.canvas,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.borderSubtle),
+                ),
                 child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: SelectableText(
-                    payload,
-                    style: AppTypography.bodySmall.copyWith(
-                      fontFamily: 'monospace',
-                      fontSize: 11.5,
-                      color: AppColors.textPrimary,
-                      height: 1.45,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: SelectableText(
+                      payload,
+                      style: AppTypography.bodySmall.copyWith(
+                        fontFamily: 'monospace',
+                        fontSize: 11.5,
+                        color: AppColors.textPrimary,
+                        height: 1.45,
+                      ),
                     ),
                   ),
                 ),
@@ -438,7 +442,7 @@ class _ShareAndExportScreenState extends ConsumerState<ShareAndExportScreen> {
 
   static String _csvRowSummary(String csv, String unitLabel) {
     final rows = _csvDataRowCount(csv);
-    return '$rows ${rows == 1 ? 'row' : 'rows'} · Units: $unitLabel';
+    return '$rows ${rows == 1 ? 'row' : 'rows'}, Units: $unitLabel';
   }
 }
 
@@ -729,13 +733,13 @@ class _DecodedCoachSummaryCard extends StatelessWidget {
           if (summary.latestWeightKg != null) ...[
             const SizedBox(height: 8),
             Text(
-              'Bodyweight: ${UnitConverter.formatWeight(summary.latestWeightKg!, preferences.weightUnit, decimals: 1)} · Protein streak: ${summary.proteinStreakDays}d',
+              'Bodyweight: ${UnitConverter.formatWeight(summary.latestWeightKg!, preferences.weightUnit, decimals: 1)}, Protein streak: ${summary.proteinStreakDays}d',
               style: AppTypography.tabular(AppTypography.bodySmall),
             ),
           ] else ...[
             const SizedBox(height: 8),
             Text(
-              'Protein streak: ${summary.proteinStreakDays} days · Training streak: ${summary.streakWeeks}w',
+              'Protein streak: ${summary.proteinStreakDays} days, Training streak: ${summary.streakWeeks}w',
               style: AppTypography.tabular(AppTypography.bodySmall),
             ),
           ],
@@ -758,7 +762,7 @@ class _DecodedCoachSummaryCard extends StatelessWidget {
           if (summary.imbalanceHeadlines.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
-              'Alerts: ${summary.imbalanceHeadlines.join(' · ')}',
+              'Alerts: ${summary.imbalanceHeadlines.join(', ')}',
               style: AppTypography.bodySmall.copyWith(
                 color: AppColors.accentCoral,
               ),
