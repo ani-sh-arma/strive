@@ -202,12 +202,15 @@ class _ReadinessCheckinSheetState extends ConsumerState<ReadinessCheckinSheet> {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + bottomInset),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
             const Text(
               'Readiness check-in',
               style: AppTypography.headlineLarge,
@@ -247,10 +250,10 @@ class _ReadinessCheckinSheetState extends ConsumerState<ReadinessCheckinSheet> {
                         key: const Key('sync_platform_button'),
                         onPressed: _isSyncing ? null : _syncPlatform,
                         style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 36),
+                          minimumSize: const Size(0, 40),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
-                            vertical: 6,
+                            vertical: 8,
                           ),
                         ),
                         icon: _isSyncing
@@ -362,7 +365,8 @@ class _ReadinessCheckinSheetState extends ConsumerState<ReadinessCheckinSheet> {
               decoration: const InputDecoration(
                 labelText: 'Daily step goal',
                 hintText: '10000',
-                helperText: 'Hitting your daily goal awards +25 XP once per day.',
+                helperText:
+                    'Hitting your daily goal awards +${ReadinessAndCardioEngine.dailyStepGoalXp} XP once per day.',
               ),
             ),
             if (_errorText != null) ...[
@@ -384,6 +388,7 @@ class _ReadinessCheckinSheetState extends ConsumerState<ReadinessCheckinSheet> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

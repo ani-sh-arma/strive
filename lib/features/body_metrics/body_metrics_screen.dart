@@ -384,41 +384,58 @@ class _RangeSelectorRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        for (var i = 0; i < _options.length; i++) ...[
-          if (i > 0) const SizedBox(width: 6),
-          ChoiceChip(
-            visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            label: Text(_options[i].$2),
-            selected: selectedDays == _options[i].$1,
-            onSelected: (_) => onSelect(_options[i].$1),
-            selectedColor: AppColors.accentCyan.withValues(alpha: 0.16),
-            backgroundColor: AppColors.surfaceBase,
-            side: BorderSide(
-              color: selectedDays == _options[i].$1
-                  ? AppColors.accentCyan
-                  : AppColors.borderSubtle,
-            ),
-            labelStyle: AppTypography.metricSmall(
-              color: selectedDays == _options[i].$1
-                  ? AppColors.accentCyan
-                  : AppColors.textSecondary,
-            ),
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final option in _options)
+                ChoiceChip(
+                  visualDensity: VisualDensity.compact,
+                  showCheckmark: false,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  label: Text(option.$2),
+                  selected: selectedDays == option.$1,
+                  onSelected: (_) => onSelect(option.$1),
+                  selectedColor: AppColors.accentCyan.withValues(alpha: 0.16),
+                  backgroundColor: AppColors.surfaceBase,
+                  side: BorderSide(
+                    color: selectedDays == option.$1
+                        ? AppColors.accentCyan
+                        : AppColors.borderSubtle,
+                  ),
+                  labelStyle: AppTypography.metricSmall(
+                    color: selectedDays == option.$1
+                        ? AppColors.accentCyan
+                        : AppColors.textSecondary,
+                  ),
+                ),
+            ],
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const _LegendDot(
+                color: AppColors.accentCyan,
+                label: 'Trend',
+              ),
+              const SizedBox(width: 8),
+              _LegendDot(
+                color: AppColors.textSecondary.withValues(alpha: 0.75),
+                label: 'Raw',
+              ),
+            ],
           ),
         ],
-        const Spacer(),
-        const _LegendDot(
-          color: AppColors.accentCyan,
-          label: 'Trend',
-        ),
-        const SizedBox(width: 8),
-        _LegendDot(
-          color: AppColors.textSecondary.withValues(alpha: 0.75),
-          label: 'Raw',
-        ),
-      ],
+      ),
     );
   }
 }
@@ -515,7 +532,9 @@ class _WeightTrendChart extends StatelessWidget {
       for (var i = 0; i < points.length; i++) FlSpot(i.toDouble(), emaValues[i]),
     ];
 
-    final maxX = points.length == 1 ? 1.0 : (points.length - 1).toDouble();
+    final isSinglePoint = points.length == 1;
+    final minX = isSinglePoint ? -0.5 : 0.0;
+    final maxX = isSinglePoint ? 0.5 : (points.length - 1).toDouble();
     final xInterval =
         points.length <= 2 ? 1.0 : math.max(((points.length - 1) / 3).roundToDouble(), 1.0);
 
@@ -523,7 +542,7 @@ class _WeightTrendChart extends StatelessWidget {
       height: 205,
       child: LineChart(
         LineChartData(
-          minX: 0,
+          minX: minX,
           maxX: maxX,
           minY: minY,
           maxY: maxY,
@@ -1056,15 +1075,6 @@ class _PhotoCard extends StatelessWidget {
   final WeightUnit weightUnit;
   final bool highlightTag;
 
-  bool _fileExists(String path) {
-    if (path.trim().isEmpty) return false;
-    try {
-      return File(path).existsSync();
-    } on FileSystemException {
-      return false;
-    }
-  }
-
   IconData get _poseIcon => switch (photo.pose) {
         PhotoPose.front => Icons.accessibility_new_rounded,
         PhotoPose.back => Icons.accessibility_rounded,
@@ -1074,7 +1084,7 @@ class _PhotoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final exists = _fileExists(photo.localPath);
+    final trimmedPath = photo.localPath.trim();
     final fileName = photo.localPath.split('/').last;
     final tagColor =
         highlightTag ? AppColors.accentEmerald : AppColors.textSecondary;
@@ -1092,7 +1102,7 @@ class _PhotoCard extends StatelessWidget {
           SizedBox(
             height: 118,
             width: double.infinity,
-            child: exists
+            child: trimmedPath.isNotEmpty
                 ? Image.file(
                     File(photo.localPath),
                     fit: BoxFit.cover,
@@ -1194,8 +1204,7 @@ class _AthleticPosePlaceholder extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: const BoxDecoration(
-        gradient: AppGradients.surfaceSheen,
-        color: AppColors.surfaceBase,
+        color: AppColors.surface,
       ),
       child: Center(
         child: Column(

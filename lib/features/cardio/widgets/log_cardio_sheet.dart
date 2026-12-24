@@ -195,32 +195,35 @@ class _LogCardioSheetState extends ConsumerState<LogCardioSheet> {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + bottomInset),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Log cardio',
-                        style: AppTypography.headlineLarge,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Zone 2 builds aerobic base; Zones 4–5 drive VO2 max.',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Log cardio',
+                          style: AppTypography.headlineLarge,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 2),
+                        Text(
+                          'Easy aerobic work or high-intensity intervals.',
+                          style: AppTypography.bodySmall.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
                 const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -254,6 +257,7 @@ class _LogCardioSheetState extends ConsumerState<LogCardioSheet> {
                 return ChoiceChip(
                   label: Text(modality.displayName),
                   selected: selected,
+                  showCheckmark: false,
                   onSelected: (_) => setState(() => _modality = modality),
                   selectedColor:
                       AppColors.accentEmerald.withValues(alpha: 0.18),
@@ -289,6 +293,7 @@ class _LogCardioSheetState extends ConsumerState<LogCardioSheet> {
                 return ChoiceChip(
                   label: Text(label),
                   selected: selected,
+                  showCheckmark: false,
                   onSelected: (_) => setState(() => _zone = zone),
                   selectedColor: accent.withValues(alpha: 0.18),
                   backgroundColor: isFeatured
@@ -440,6 +445,7 @@ class _LogCardioSheetState extends ConsumerState<LogCardioSheet> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

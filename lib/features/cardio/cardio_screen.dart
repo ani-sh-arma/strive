@@ -679,10 +679,8 @@ class _TodayStepsCard extends StatelessWidget {
               child: FractionallySizedBox(
                 alignment: Alignment.centerLeft,
                 widthFactor: summary.stepProgress,
-                child: const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: AppGradients.kineticEmerald,
-                  ),
+                child: const ColoredBox(
+                  color: AppColors.accentEmerald,
                 ),
               ),
             ),

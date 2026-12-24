@@ -20,7 +20,7 @@ Future<void> showLogMeasurementSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: AppColors.surfaceElevated,
+    backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       side: BorderSide(color: AppColors.borderSubtle, width: 1),
@@ -189,29 +189,21 @@ class _LogMeasurementSheetState extends ConsumerState<LogMeasurementSheet> {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 14, 20, bottomInset + 20),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.borderStrong,
-                  borderRadius: BorderRadius.circular(999),
-                ),
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Log measurements', style: AppTypography.headlineMedium),
+              const SizedBox(height: 4),
+              Text(
+                'Enter any measurements in ${unit.symbol}.',
+                style: AppTypography.bodySmall,
               ),
-            ),
-            const SizedBox(height: 16),
-            Text('Log measurements', style: AppTypography.headlineMedium),
-            const SizedBox(height: 4),
-            Text(
-              'Enter any sites in ${unit.symbol}. Stored canonically in cm.',
-              style: AppTypography.bodySmall,
-            ),
             const SizedBox(height: 16),
             Row(
               children: [
@@ -329,6 +321,7 @@ class _LogMeasurementSheetState extends ConsumerState<LogMeasurementSheet> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

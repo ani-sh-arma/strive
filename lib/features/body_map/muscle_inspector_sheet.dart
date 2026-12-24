@@ -43,6 +43,7 @@ class MuscleInspectorSheet extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      showDragHandle: false,
       backgroundColor: AppColors.transparent,
       barrierColor: AppColors.scrim,
       builder: (sheetContext) => MuscleInspectorSheet(

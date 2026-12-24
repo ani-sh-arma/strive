@@ -21,7 +21,7 @@ Future<void> showLogWeightSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: AppColors.surfaceElevated,
+    backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       side: BorderSide(color: AppColors.borderSubtle, width: 1),
@@ -112,31 +112,23 @@ class _LogWeightSheetState extends ConsumerState<LogWeightSheet> {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 14, 20, bottomInset + 20),
-      child: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.borderStrong,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Log weigh-in', style: AppTypography.headlineMedium),
+                const SizedBox(height: 4),
+                Text(
+                  'Track your weight with a smoothed 7-day trend.',
+                  style: AppTypography.bodySmall,
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text('Log weigh-in', style: AppTypography.headlineMedium),
-              const SizedBox(height: 4),
-              Text(
-                'Stored in canonical kg and smoothed with a 7-day EMA trend.',
-                style: AppTypography.bodySmall,
-              ),
               const SizedBox(height: 16),
               TextFormField(
                 key: const Key('weight_input'),
@@ -192,33 +184,39 @@ class _LogWeightSheetState extends ConsumerState<LogWeightSheet> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  InkWell(
-                    onTap: _pickDate,
+                  Material(
+                    color: AppColors.transparent,
                     borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 14,
-                      ),
+                    child: Ink(
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceBase,
+                        color: AppColors.surfaceRaised,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: AppColors.borderSubtle),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.calendar_today_outlined,
-                            size: 15,
-                            color: AppColors.accentCyan,
+                      child: InkWell(
+                        onTap: _pickDate,
+                        borderRadius: BorderRadius.circular(12),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 14,
                           ),
-                          const SizedBox(width: 6),
-                          Text(
-                            DateFormat('MMM d').format(_selectedDate),
-                            style: AppTypography.metricSmall(),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.calendar_today_outlined,
+                                size: 15,
+                                color: AppColors.accentCyan,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                DateFormat('MMM d').format(_selectedDate),
+                                style: AppTypography.metricSmall(),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -246,6 +244,7 @@ class _LogWeightSheetState extends ConsumerState<LogWeightSheet> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

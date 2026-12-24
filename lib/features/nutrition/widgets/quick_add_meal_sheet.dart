@@ -20,7 +20,8 @@ Future<MealLogResult?> showQuickAddMealSheet(
   return showModalBottomSheet<MealLogResult>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.surfaceBase,
+    useSafeArea: true,
+    backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -229,6 +230,7 @@ class _QuickAddMealSheetState extends ConsumerState<QuickAddMealSheet> {
                           ChoiceChip(
                             label: Text(type.displayName),
                             selected: _selectedMealType == type,
+                            showCheckmark: false,
                             onSelected: (_) {
                               setState(() => _selectedMealType = type);
                             },
@@ -261,7 +263,8 @@ class _QuickAddMealSheetState extends ConsumerState<QuickAddMealSheet> {
                             style:
                                 AppTypography.tabular(AppTypography.bodyLarge),
                             decoration: const InputDecoration(
-                              labelText: 'Protein (g)',
+                              labelText: 'Protein',
+                              suffixText: 'g',
                               hintText: '40',
                             ),
                             validator: (v) => _validateNonNegative(v),
@@ -277,7 +280,8 @@ class _QuickAddMealSheetState extends ConsumerState<QuickAddMealSheet> {
                             style:
                                 AppTypography.tabular(AppTypography.bodyLarge),
                             decoration: const InputDecoration(
-                              labelText: 'Carbs (g)',
+                              labelText: 'Carbs',
+                              suffixText: 'g',
                               hintText: '50',
                             ),
                             validator: (v) => _validateNonNegative(v),
@@ -293,7 +297,8 @@ class _QuickAddMealSheetState extends ConsumerState<QuickAddMealSheet> {
                             style:
                                 AppTypography.tabular(AppTypography.bodyLarge),
                             decoration: const InputDecoration(
-                              labelText: 'Fat (g)',
+                              labelText: 'Fat',
+                              suffixText: 'g',
                               hintText: '15',
                             ),
                             validator: (v) => _validateNonNegative(v),
@@ -360,7 +365,7 @@ class _PresetChip extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '$energyText · $proteinText',
+                  '$energyText, $proteinText',
                   style: AppTypography.metricSmall(
                     color: AppColors.accentEmerald,
                   ).copyWith(fontSize: 11),

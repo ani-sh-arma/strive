@@ -17,7 +17,8 @@ Future<bool?> showMacroTargetsSheet(BuildContext context) {
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.surfaceBase,
+    useSafeArea: true,
+    backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -219,7 +220,7 @@ class _MacroTargetsSheetState extends ConsumerState<MacroTargetsSheet> {
                           ),
                           SizedBox(height: 2),
                           Text(
-                            'Stored in SI metric; displayed in your active unit',
+                            'Set daily calorie, macro, and hydration goals',
                             style: AppTypography.bodySmall,
                           ),
                         ],
@@ -257,7 +258,8 @@ class _MacroTargetsSheetState extends ConsumerState<MacroTargetsSheet> {
                         ),
                         style: AppTypography.tabular(AppTypography.bodyLarge),
                         decoration: const InputDecoration(
-                          labelText: 'Protein (g)',
+                          labelText: 'Protein',
+                          suffixText: 'g',
                         ),
                         validator: _validateNonNegative,
                       ),
@@ -271,7 +273,8 @@ class _MacroTargetsSheetState extends ConsumerState<MacroTargetsSheet> {
                         ),
                         style: AppTypography.tabular(AppTypography.bodyLarge),
                         decoration: const InputDecoration(
-                          labelText: 'Carbs (g)',
+                          labelText: 'Carbs',
+                          suffixText: 'g',
                         ),
                         validator: _validateNonNegative,
                       ),
@@ -285,7 +288,8 @@ class _MacroTargetsSheetState extends ConsumerState<MacroTargetsSheet> {
                         ),
                         style: AppTypography.tabular(AppTypography.bodyLarge),
                         decoration: const InputDecoration(
-                          labelText: 'Fat (g)',
+                          labelText: 'Fat',
+                          suffixText: 'g',
                         ),
                         validator: _validateNonNegative,
                       ),
@@ -327,7 +331,7 @@ class _MacroTargetsSheetState extends ConsumerState<MacroTargetsSheet> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Macro check (4P + 4C + 9F): ${UnitConverter.formatEnergy(derivedKcal, energyUnit)}',
+                              'From macros: ${UnitConverter.formatEnergy(derivedKcal, energyUnit)}',
                               style: AppTypography.metricSmall(
                                 color: AppColors.textPrimary,
                               ),
@@ -350,11 +354,10 @@ class _MacroTargetsSheetState extends ConsumerState<MacroTargetsSheet> {
                               _applyDerivedCalories(derivedKcal, energyUnit),
                           style: TextButton.styleFrom(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
+                              horizontal: 12,
+                              vertical: 8,
                             ),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            minimumSize: const Size(44, 40),
                           ),
                           child: const Text('Use'),
                         ),

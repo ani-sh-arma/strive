@@ -39,7 +39,7 @@ class NutritionScreen extends ConsumerWidget {
     if (result == null || !context.mounted) return;
 
     final message = result.awardedProteinXp
-        ? 'Logged ${result.entry.name} · Protein goal hit (+${result.xpAwarded} XP)'
+        ? 'Logged ${result.entry.name}, Protein goal hit (+${result.xpAwarded} XP)'
         : 'Logged ${result.entry.name}';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
@@ -68,7 +68,7 @@ class NutritionScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.oledBackground,
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
         title: const Text('Nutrition & macros'),
         actions: [
@@ -135,7 +135,7 @@ class NutritionScreen extends ConsumerWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
           decoration: const BoxDecoration(
-            color: AppColors.oledBackground,
+            color: AppColors.canvas,
             border: Border(top: BorderSide(color: AppColors.borderSubtle)),
           ),
           child: GradientAccentButton(
@@ -247,8 +247,8 @@ class _MacroHeroCard extends StatelessWidget {
         : AppColors.accentEmerald;
 
     return ObsidianCard(
-      useHeroGradient: true,
-      borderColor: AppColors.borderStrong,
+      useHeroGradient: false,
+      borderColor: AppColors.borderSubtle,
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -365,10 +365,15 @@ class _ProteinStreakPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        gradient: active ? AppGradients.moltenAmber : null,
-        color: active ? null : AppColors.surfaceElevated,
+        color: active
+            ? AppColors.accentAmber.withValues(alpha: 0.14)
+            : AppColors.surfaceElevated,
         borderRadius: BorderRadius.circular(999),
-        border: active ? null : Border.all(color: AppColors.borderSubtle),
+        border: Border.all(
+          color: active
+              ? AppColors.accentAmber.withValues(alpha: 0.4)
+              : AppColors.borderSubtle,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -376,13 +381,13 @@ class _ProteinStreakPill extends StatelessWidget {
           Icon(
             Icons.local_fire_department_rounded,
             size: 14,
-            color: active ? const Color(0xFF1A0D02) : AppColors.textMuted,
+            color: active ? AppColors.accentAmber : AppColors.textMuted,
           ),
           const SizedBox(width: 4),
           Text(
             '$streakDays d protein streak',
             style: AppTypography.metricSmall(
-              color: active ? const Color(0xFF1A0D02) : AppColors.textSecondary,
+              color: active ? AppColors.accentAmber : AppColors.textSecondary,
             ).copyWith(fontSize: 11.5),
           ),
         ],
@@ -627,9 +632,8 @@ class _EmptyMealsCard extends StatelessWidget {
           TextButton(
             onPressed: onLogMeal,
             style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              minimumSize: const Size(44, 40),
             ),
             child: const Text('Add'),
           ),
@@ -696,7 +700,7 @@ class _MealSection extends StatelessWidget {
                 icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
                 color: AppColors.accentEmerald,
                 visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                 padding: EdgeInsets.zero,
               ),
             ],
@@ -752,7 +756,7 @@ class _MealEntryTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  '${entry.proteinG.round()}g P · ${entry.carbsG.round()}g C · ${entry.fatG.round()}g F',
+                  '${entry.proteinG.round()}g P, ${entry.carbsG.round()}g C, ${entry.fatG.round()}g F',
                   style: AppTypography.metricSmall(
                     color: AppColors.textSecondary,
                   ).copyWith(fontSize: 11.5),
@@ -772,7 +776,7 @@ class _MealEntryTile extends StatelessWidget {
             icon: const Icon(Icons.delete_outline_rounded, size: 18),
             color: AppColors.textMuted,
             visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
             padding: EdgeInsets.zero,
           ),
         ],

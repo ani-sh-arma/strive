@@ -24,7 +24,8 @@ class JointCheckinSheet extends ConsumerStatefulWidget {
     return showModalBottomSheet<JointPainCheckIn>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceBase,
+      useSafeArea: true,
+      backgroundColor: AppColors.surface,
       builder: (_) => JointCheckinSheet(initialJoint: initialJoint),
     );
   }
@@ -138,7 +139,7 @@ class _JointCheckinSheetState extends ConsumerState<JointCheckinSheet> {
                         Border.all(color: activeColor.withValues(alpha: 0.45)),
                   ),
                   child: Text(
-                    '$_severity · ${MobilityEngine.severityLabel(_severity)}',
+                    '$_severity - ${MobilityEngine.severityLabel(_severity)}',
                     style: AppTypography.metricSmall(color: activeColor),
                   ),
                 ),
@@ -216,42 +217,44 @@ class _SeverityOption extends StatelessWidget {
     return Material(
       color: AppColors.transparent,
       borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 11),
-          decoration: BoxDecoration(
-            color: selected
-                ? color.withValues(alpha: 0.18)
-                : AppColors.surfaceElevated,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected ? color : AppColors.borderSubtle,
-              width: selected ? 1.4 : 1,
-            ),
+      child: Ink(
+        decoration: BoxDecoration(
+          color: selected
+              ? color.withValues(alpha: 0.18)
+              : AppColors.surfaceElevated,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selected ? color : AppColors.borderSubtle,
+            width: selected ? 1.4 : 1,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                '$level',
-                style: AppTypography.metricMedium(
-                  color: selected ? color : AppColors.textPrimary,
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 11),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '$level',
+                  style: AppTypography.metricMedium(
+                    color: selected ? color : AppColors.textPrimary,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                MobilityEngine.severityLabel(level),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.labelSmall.copyWith(
-                  fontSize: 9.5,
-                  letterSpacing: 0,
-                  color: selected ? color : AppColors.textMuted,
+                const SizedBox(height: 2),
+                Text(
+                  MobilityEngine.severityLabel(level),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.labelSmall.copyWith(
+                    fontSize: 10.5,
+                    letterSpacing: 0,
+                    color: selected ? color : AppColors.textMuted,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

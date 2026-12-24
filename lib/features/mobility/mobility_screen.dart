@@ -224,7 +224,7 @@ class MobilityScreen extends ConsumerWidget {
                     key: const Key('log_joint_checkin_button'),
                     onPressed: () => _openCheckinSheet(context),
                     style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 38),
+                      minimumSize: const Size(0, 40),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 8,
@@ -350,10 +350,8 @@ class _ProtocolHeroCard extends StatelessWidget {
                   FractionallySizedBox(
                     alignment: Alignment.centerLeft,
                     widthFactor: progress,
-                    child: const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: AppGradients.kineticEmerald,
-                      ),
+                    child: const ColoredBox(
+                      color: AppColors.accentEmerald,
                     ),
                   ),
                 ],
@@ -610,125 +608,131 @@ class _DrillCardState extends State<_DrillCard> {
           Text(drill.cues, style: AppTypography.bodyMedium),
           const SizedBox(height: 12),
           Container(
+            width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
               color: AppColors.surfaceElevated,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.borderSubtle),
             ),
-            child: Row(
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                Text(
-                  formattedTimer,
-                  key: Key('drill_timer_${drill.id}'),
-                  style: AppTypography.metricMedium(
-                    color: _isRunning
-                        ? AppColors.accentEmerald
-                        : (_remainingSeconds == 0
-                            ? AppColors.accentCyan
-                            : AppColors.textPrimary),
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      formattedTimer,
+                      key: Key('drill_timer_${drill.id}'),
+                      style: AppTypography.metricMedium(
+                        color: _isRunning
+                            ? AppColors.accentEmerald
+                            : (_remainingSeconds == 0
+                                ? AppColors.accentCyan
+                                : AppColors.textPrimary),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      key: Key('drill_timer_toggle_${drill.id}'),
+                      tooltip: _isRunning ? 'Pause timer' : 'Start timer',
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppColors.surfaceHighest,
+                        minimumSize: const Size(40, 40),
+                        padding: EdgeInsets.zero,
+                      ),
+                      icon: Icon(
+                        _isRunning
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        size: 20,
+                        color: AppColors.accentEmerald,
+                      ),
+                      onPressed: _toggleTimer,
+                    ),
+                    const SizedBox(width: 6),
+                    IconButton(
+                      key: Key('drill_timer_reset_${drill.id}'),
+                      tooltip: 'Reset timer',
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppColors.surfaceHighest,
+                        minimumSize: const Size(40, 40),
+                        padding: EdgeInsets.zero,
+                      ),
+                      icon: const Icon(
+                        Icons.refresh_rounded,
+                        size: 18,
+                        color: AppColors.textSecondary,
+                      ),
+                      onPressed: _resetTimer,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                IconButton(
-                  key: Key('drill_timer_toggle_${drill.id}'),
-                  tooltip: _isRunning ? 'Pause timer' : 'Start timer',
-                  visualDensity: VisualDensity.compact,
-                  style: IconButton.styleFrom(
-                    backgroundColor: AppColors.surfaceHighest,
-                    minimumSize: const Size(34, 34),
-                    padding: EdgeInsets.zero,
-                  ),
-                  icon: Icon(
-                    _isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                    size: 18,
-                    color: AppColors.accentEmerald,
-                  ),
-                  onPressed: _toggleTimer,
-                ),
-                const SizedBox(width: 4),
-                IconButton(
-                  key: Key('drill_timer_reset_${drill.id}'),
-                  tooltip: 'Reset timer',
-                  visualDensity: VisualDensity.compact,
-                  style: IconButton.styleFrom(
-                    backgroundColor: AppColors.surfaceHighest,
-                    minimumSize: const Size(34, 34),
-                    padding: EdgeInsets.zero,
-                  ),
-                  icon: const Icon(
-                    Icons.refresh_rounded,
-                    size: 16,
-                    color: AppColors.textSecondary,
-                  ),
-                  onPressed: _resetTimer,
-                ),
-                const Spacer(),
-                Flexible(
-                  child: widget.isCompletedToday
-                      ? Container(
-                          key: Key('mark_drill_done_${drill.id}'),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.accentEmerald
-                                .withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: AppColors.accentEmerald
-                                  .withValues(alpha: 0.45),
-                            ),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.check_rounded,
-                                size: 15,
-                                color: AppColors.accentEmerald,
-                              ),
-                              SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  'Done today',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.accentEmerald,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      : ElevatedButton.icon(
-                          key: Key('mark_drill_done_${drill.id}'),
-                          onPressed: _isCompleting ? null : _handleMarkDone,
-                          style: ElevatedButton.styleFrom(
-                            minimumSize: const Size(0, 34),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 11,
-                              vertical: 6,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            textStyle: AppTypography.labelMedium.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          icon: const Icon(Icons.check_rounded, size: 15),
-                          label: const Text(
-                            'Mark done',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                widget.isCompletedToday
+                    ? Container(
+                        key: Key('mark_drill_done_${drill.id}'),
+                        constraints: const BoxConstraints(minHeight: 40),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color:
+                              AppColors.accentEmerald.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color:
+                                AppColors.accentEmerald.withValues(alpha: 0.45),
                           ),
                         ),
-                ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.check_rounded,
+                              size: 16,
+                              color: AppColors.accentEmerald,
+                            ),
+                            SizedBox(width: 5),
+                            Text(
+                              'Done today',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.accentEmerald,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : ElevatedButton.icon(
+                        key: Key('mark_drill_done_${drill.id}'),
+                        onPressed: _isCompleting ? null : _handleMarkDone,
+                        style: ElevatedButton.styleFrom(
+                          minimumSize: const Size(0, 40),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          textStyle: AppTypography.labelMedium.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        icon: const Icon(Icons.check_rounded, size: 16),
+                        label: const Text(
+                          'Mark done',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
               ],
             ),
           ),
@@ -856,21 +860,24 @@ class _RampUpCalculatorCardState
             ],
           ),
           const SizedBox(height: 8),
-          SwitchListTile(
-            key: const Key('rampup_heavy_compound_switch'),
-            value: isHeavyCompound,
-            contentPadding: EdgeInsets.zero,
-            dense: true,
-            title: const Text(
-              'Heavy primer rep',
-              style: AppTypography.titleSmall,
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile.adaptive(
+              key: const Key('rampup_heavy_compound_switch'),
+              value: isHeavyCompound,
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: const Text(
+                'Heavy primer rep',
+                style: AppTypography.titleSmall,
+              ),
+              subtitle: Text(
+                'Add 88% × 1 heavy primer rep at ${UnitConverter.formatWeight(60, widget.weightUnit)}+',
+                style: AppTypography.bodySmall,
+              ),
+              onChanged: (value) =>
+                  ref.read(rampUpHeavyCompoundProvider.notifier).state = value,
             ),
-            subtitle: Text(
-              'Add 88% × 1 heavy primer rep at ${UnitConverter.formatWeight(60, widget.weightUnit)}+',
-              style: AppTypography.bodySmall,
-            ),
-            onChanged: (value) =>
-                ref.read(rampUpHeavyCompoundProvider.notifier).state = value,
           ),
           const Divider(height: 18),
           if (widget.rampSets.isEmpty)

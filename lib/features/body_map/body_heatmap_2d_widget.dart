@@ -122,8 +122,8 @@ class _TwoBodyLayout {
 
   static _TwoBodyLayout compute(Size size) {
     const aspect = 0.44; // width / height per athletic silhouette
-    final availH = (size.height - 34).clamp(120.0, double.infinity);
-    final availW = (size.width - 24).clamp(120.0, double.infinity);
+    final availH = (size.height - 34).clamp(0.0, double.infinity);
+    final availW = (size.width - 24).clamp(0.0, double.infinity);
     const gap = 16.0;
 
     final maxFigW = (availW - gap) / 2;
@@ -227,8 +227,8 @@ class _AnatomicalBody2DPainter extends CustomPainter {
       final spotlight = Paint()
         ..shader = RadialGradient(
           colors: [
-            AppColors.surfaceHighest.withValues(alpha: 0.42),
-            AppColors.oledBackground.withValues(alpha: 0.0),
+            AppColors.surfaceHighest.withValues(alpha: 0.24),
+            AppColors.canvas.withValues(alpha: 0.0),
           ],
         ).createShader(rect.inflate(rect.width * 0.28));
       canvas.drawOval(rect.inflate(rect.width * 0.24), spotlight);
@@ -244,10 +244,7 @@ class _AnatomicalBody2DPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.0
-          ..color = (displayMode == HeatmapDisplayMode.recovery
-                  ? AppColors.accentCyan
-                  : AppColors.accentEmerald)
-              .withValues(alpha: 0.25),
+          ..color = AppColors.borderStrong.withValues(alpha: 0.45),
       );
     }
 
@@ -260,12 +257,12 @@ class _AnatomicalBody2DPainter extends CustomPainter {
 
   void _drawFigure(Canvas canvas, Rect rect, _BodySideView view) {
     final chassisFill = Paint()
-      ..color = const Color(0xFF131924)
+      ..color = BodyMapColors.baseAnatomyColor
       ..style = PaintingStyle.fill;
     final chassisStroke = Paint()
-      ..color = AppColors.borderStrong.withValues(alpha: 0.55)
+      ..color = AppColors.borderStrong.withValues(alpha: 0.6)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.15
+      ..strokeWidth = 1.1
       ..strokeJoin = StrokeJoin.round;
 
     // Head + jaw silhouette
@@ -295,38 +292,46 @@ class _AnatomicalBody2DPainter extends CustomPainter {
       final isDimmedByIsolation = hasIsolation && groupId != isolatedGroupId;
 
       final baseColor = isDimmedByIsolation
-          ? const Color(0xFF151B27)
+          ? BodyMapColors.dimmedColor
           : BodyMapColors.heatColorFor(
               stats: stats,
               mode: displayMode,
             );
 
       final fillAlpha = isDimmedByIsolation
-          ? 0.24
+          ? 0.45
           : isSelected
               ? 0.96
               : isZero && displayMode == HeatmapDisplayMode.volume
-                  ? (highlightGaps ? 0.58 : 0.72)
-                  : 0.86;
+                  ? (highlightGaps ? 0.62 : 0.78)
+                  : 0.88;
 
       final fillPaint = Paint()
         ..color = baseColor.withValues(alpha: fillAlpha)
         ..style = PaintingStyle.fill;
 
       final strokeColor = isDimmedByIsolation
-          ? AppColors.borderSubtle.withValues(alpha: 0.22)
+          ? AppColors.borderSubtle.withValues(alpha: 0.35)
           : isSelected
-              ? AppColors.textPrimary
-              : (highlightGaps && isZero && displayMode == HeatmapDisplayMode.volume)
-                  ? AppColors.accentAmber.withValues(alpha: 0.85)
-                  : AppColors.oledBackground.withValues(alpha: 0.85);
+              ? AppColors.ink
+              : (hasIsolation && !isDimmedByIsolation)
+                  ? AppColors.ink.withValues(alpha: 0.5)
+                  : (highlightGaps &&
+                          isZero &&
+                          displayMode == HeatmapDisplayMode.volume)
+                      ? AppColors.accentAmber.withValues(alpha: 0.85)
+                      : AppColors.canvas.withValues(alpha: 0.85);
 
       final strokePaint = Paint()
         ..color = strokeColor
         ..style = PaintingStyle.stroke
         ..strokeWidth = isDimmedByIsolation
             ? 0.7
-            : (isSelected ? 1.85 : (highlightGaps && isZero ? 1.25 : 0.95))
+            : (isSelected
+                ? 1.75
+                : (hasIsolation && !isDimmedByIsolation)
+                    ? 1.2
+                    : (highlightGaps && isZero ? 1.25 : 0.95))
         ..strokeJoin = StrokeJoin.round;
 
       for (final mirror in const [false, true]) {
@@ -336,25 +341,6 @@ class _AnatomicalBody2DPainter extends CustomPainter {
           mirror: mirror,
           physiquePreset: physiquePreset,
         );
-        if (isSelected && !isDimmedByIsolation) {
-          canvas.drawPath(
-            path,
-            Paint()
-              ..color = baseColor.withValues(alpha: 0.48)
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 4.2
-              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
-          );
-        } else if (hasIsolation && !isDimmedByIsolation) {
-          canvas.drawPath(
-            path,
-            Paint()
-              ..color = baseColor.withValues(alpha: 0.28)
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 2.6
-              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
-          );
-        }
         canvas.drawPath(path, fillPaint);
         canvas.drawPath(path, strokePaint);
 

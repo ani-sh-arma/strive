@@ -112,7 +112,7 @@ class _DailyReadinessHeroCard extends StatelessWidget {
     return ObsidianCard(
       key: const Key('health_hub_readiness_card'),
       useHeroGradient: false,
-      borderColor: accent.withValues(alpha: 0.35),
+      borderColor: AppColors.borderSubtle,
       borderRadius: 20,
       padding: const EdgeInsets.all(18),
       onTap: onTap,
@@ -167,7 +167,7 @@ class _DailyReadinessHeroCard extends StatelessWidget {
               Text(
                 readiness.score.toString(),
                 style: AppTypography.metricLarge(color: accent)
-                    .copyWith(fontSize: 44, height: 1.0),
+                    .copyWith(fontSize: 36, height: 1.0),
               ),
               const SizedBox(width: 6),
               Padding(
@@ -214,7 +214,7 @@ class _DailyReadinessHeroCard extends StatelessWidget {
                 label: 'Muscles',
                 value: '${readiness.muscleRecoveryComponent.round()}%',
                 accentColor: AppColors.accentCyan,
-                backgroundColor: AppColors.oledBackground.withValues(alpha: 0.45),
+                backgroundColor: AppColors.canvas.withValues(alpha: 0.45),
               ),
               if (readiness.sleepComponent != null)
                 MetricPill(
@@ -222,7 +222,7 @@ class _DailyReadinessHeroCard extends StatelessWidget {
                   value: '${readiness.sleepComponent!.round()}%',
                   accentColor: AppColors.accentEmerald,
                   backgroundColor:
-                      AppColors.oledBackground.withValues(alpha: 0.45),
+                      AppColors.canvas.withValues(alpha: 0.45),
                 ),
               if (readiness.hrvComponent != null)
                 MetricPill(
@@ -230,7 +230,7 @@ class _DailyReadinessHeroCard extends StatelessWidget {
                   value: '${readiness.hrvComponent!.round()}%',
                   accentColor: AppColors.accentViolet,
                   backgroundColor:
-                      AppColors.oledBackground.withValues(alpha: 0.45),
+                      AppColors.canvas.withValues(alpha: 0.45),
                 ),
             ],
           ),
@@ -297,8 +297,11 @@ class _NutritionSummaryCard extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    gradient: AppGradients.moltenAmber,
+                    color: AppColors.accentAmber.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: AppColors.accentAmber.withValues(alpha: 0.4),
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -306,13 +309,13 @@ class _NutritionSummaryCard extends StatelessWidget {
                       const Icon(
                         Icons.local_fire_department_rounded,
                         size: 12,
-                        color: AppColors.oledBackground,
+                        color: AppColors.accentAmber,
                       ),
                       const SizedBox(width: 3),
                       Text(
                         '${streakDays}d streak',
                         style: AppTypography.metricSmall(
-                          color: AppColors.oledBackground,
+                          color: AppColors.accentAmber,
                         ).copyWith(fontSize: 10.5),
                       ),
                     ],

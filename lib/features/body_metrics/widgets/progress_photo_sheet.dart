@@ -20,7 +20,7 @@ Future<void> showProgressPhotoSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: AppColors.surfaceElevated,
+    backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       side: BorderSide(color: AppColors.borderSubtle, width: 1),
@@ -90,26 +90,18 @@ class _ProgressPhotoSheetState extends ConsumerState<ProgressPhotoSheet> {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 14, 20, bottomInset + 20),
-      child: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.borderStrong,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text('Add photo entry', style: AppTypography.headlineMedium),
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Add photo entry', style: AppTypography.headlineMedium),
               const SizedBox(height: 4),
               Text(
                 'Private metadata stays on-device and never leaves your vault.',
@@ -126,6 +118,7 @@ class _ProgressPhotoSheetState extends ConsumerState<ProgressPhotoSheet> {
                     ChoiceChip(
                       label: Text(pose.displayName),
                       selected: _selectedPose == pose,
+                      showCheckmark: false,
                       onSelected: (_) => setState(() => _selectedPose = pose),
                       selectedColor:
                           AppColors.accentEmerald.withValues(alpha: 0.18),
@@ -205,6 +198,7 @@ class _ProgressPhotoSheetState extends ConsumerState<ProgressPhotoSheet> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
