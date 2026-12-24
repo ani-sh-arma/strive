@@ -63,6 +63,8 @@ class BodyHeatmap3DWidget extends StatefulWidget {
     this.onCameraPresetHandled,
     this.onWebGlFallback,
     this.useNative2DFallback = false,
+    this.allowOrbit = true,
+    this.allowZoom = false,
   });
 
   final Map<String, SubMuscleStats> subMuscleStats;
@@ -82,6 +84,15 @@ class BodyHeatmap3DWidget extends StatefulWidget {
 
   /// Forces the native 2D canvas renderer (used in widget tests or fallback).
   final bool useNative2DFallback;
+
+  /// Enables touch drag orbiting around the humanoid.
+  ///
+  /// When `false`, drag gestures are NOT claimed so parent vertical scroll
+  /// views scroll natively while single taps still raycast muscles.
+  final bool allowOrbit;
+
+  /// Enables two-finger pinch-to-zoom on the 3D camera.
+  final bool allowZoom;
 
   static const String maleAssetPath = 'assets/body3d/human_male.glb';
   static const String femaleAssetPath = 'assets/body3d/human_female.glb';
@@ -113,7 +124,9 @@ class BodyHeatmap3DWidget extends StatefulWidget {
 
 class _BodyHeatmap3DWidgetState extends State<BodyHeatmap3DWidget>
     with SingleTickerProviderStateMixin {
-  static const double _defaultDistance = 2.75;
+  static const double _defaultDistance = 2.55;
+  static const double _minDistance = 1.75;
+  static const double _maxDistance = 3.85;
   static const double _defaultAzimuth = 0.0;
   static const double _defaultPitch = 0.06;
   static const double _minPitch = -0.45;
@@ -141,17 +154,25 @@ class _BodyHeatmap3DWidgetState extends State<BodyHeatmap3DWidget>
   int _loadGeneration = 0;
   int _lastPresetVersion = 0;
 
+  double _distance = _defaultDistance;
   double _azimuth = _defaultAzimuth;
   double _pitch = _defaultPitch;
 
+  double _animStartDistance = _defaultDistance;
+  double _animEndDistance = _defaultDistance;
   double _animStartAzimuth = _defaultAzimuth;
   double _animEndAzimuth = _defaultAzimuth;
   double _animStartPitch = _defaultPitch;
   double _animEndPitch = _defaultPitch;
 
   int? _activePointerId;
+  int _activePointerCount = 0;
+  bool _hadMultiTouch = false;
   double _pointerTravel = 0.0;
   Offset? _lastPointerPos;
+
+  double _lastScale = 1.0;
+  int _scalePointerCount = 0;
 
   Size _viewportSize = Size.zero;
 
@@ -409,9 +430,9 @@ class _BodyHeatmap3DWidgetState extends State<BodyHeatmap3DWidget>
   PerspectiveCamera _buildCamera() {
     final cosPitch = math.cos(_pitch);
     final position = vm.Vector3(
-      _orbitTarget.x + _defaultDistance * math.sin(_azimuth) * cosPitch,
-      _orbitTarget.y + _defaultDistance * math.sin(_pitch),
-      _orbitTarget.z + _defaultDistance * math.cos(_azimuth) * cosPitch,
+      _orbitTarget.x + _distance * math.sin(_azimuth) * cosPitch,
+      _orbitTarget.y + _distance * math.sin(_pitch),
+      _orbitTarget.z + _distance * math.cos(_azimuth) * cosPitch,
     );
     return PerspectiveCamera(
       fovRadiansY: _fovRadians,
@@ -433,6 +454,9 @@ class _BodyHeatmap3DWidgetState extends State<BodyHeatmap3DWidget>
       math.cos(targetAzimuth - _azimuth),
     );
 
+    _animStartDistance = _distance;
+    _animEndDistance =
+        preset == BodyCameraPreset.reset ? _defaultDistance : _distance;
     _animStartAzimuth = _azimuth;
     _animEndAzimuth = _azimuth + delta;
     _animStartPitch = _pitch;
@@ -444,54 +468,119 @@ class _BodyHeatmap3DWidgetState extends State<BodyHeatmap3DWidget>
   void _onPresetAnimationTick() {
     if (_disposed) return;
     final t = Curves.easeOutCubic.transform(_presetController.value);
+    _distance =
+        _animStartDistance + (_animEndDistance - _animStartDistance) * t;
     _azimuth = _animStartAzimuth + (_animEndAzimuth - _animStartAzimuth) * t;
     _pitch = _animStartPitch + (_animEndPitch - _animStartPitch) * t;
     _sceneViewController.requestFrame();
   }
 
-  void _handlePointerDown(PointerDownEvent event) {
-    if (_activePointerId != null) return;
+  void _handlePassivePointerDown(PointerDownEvent event) {
+    _activePointerCount++;
+    if (_activePointerCount > 1) {
+      _hadMultiTouch = true;
+      return;
+    }
     _activePointerId = event.pointer;
     _lastPointerPos = event.localPosition;
     _pointerTravel = 0.0;
+    _hadMultiTouch = false;
   }
 
-  void _handlePointerMove(PointerMoveEvent event) {
+  void _handlePassivePointerMove(PointerMoveEvent event) {
     if (event.pointer != _activePointerId || _lastPointerPos == null) return;
     final delta = event.localPosition - _lastPointerPos!;
     _lastPointerPos = event.localPosition;
     _pointerTravel += delta.distance;
+  }
 
-    if (_pointerTravel >= 4.0) {
-      if (_presetController.isAnimating) {
-        _presetController.stop();
+  void _handlePassivePointerUp(PointerUpEvent event) {
+    _activePointerCount = math.max(0, _activePointerCount - 1);
+    if (event.pointer == _activePointerId) {
+      final wasTap = !_hadMultiTouch && _pointerTravel < _tapSlopPx;
+      _activePointerId = null;
+      _lastPointerPos = null;
+      _pointerTravel = 0.0;
+      if (wasTap) {
+        _handleTapPick(event.localPosition);
       }
-      _azimuth -= delta.dx * _orbitSensitivity;
-      _pitch = (_pitch + delta.dy * _orbitSensitivity).clamp(
-        _minPitch,
-        _maxPitch,
-      );
+    }
+    if (_activePointerCount == 0) {
+      _hadMultiTouch = false;
+    }
+  }
+
+  void _handlePassivePointerCancel(PointerCancelEvent event) {
+    _activePointerCount = math.max(0, _activePointerCount - 1);
+    if (event.pointer == _activePointerId) {
+      _activePointerId = null;
+      _lastPointerPos = null;
+      _pointerTravel = 0.0;
+    }
+    if (_activePointerCount == 0) {
+      _hadMultiTouch = false;
+    }
+  }
+
+  void _handleScaleStart(ScaleStartDetails details) {
+    if (_presetController.isAnimating) {
+      _presetController.stop();
+    }
+    _lastScale = 1.0;
+    _scalePointerCount = details.pointerCount;
+  }
+
+  void _handleScaleUpdate(ScaleUpdateDetails details) {
+    var changed = false;
+
+    if (details.pointerCount != _scalePointerCount) {
+      _scalePointerCount = details.pointerCount;
+      _lastScale = details.scale;
+      return;
+    }
+
+    if (details.pointerCount == 1 && widget.allowOrbit) {
+      final delta = details.focalPointDelta;
+      if (delta != Offset.zero) {
+        _azimuth -= delta.dx * _orbitSensitivity;
+        _pitch = (_pitch + delta.dy * _orbitSensitivity).clamp(
+          _minPitch,
+          _maxPitch,
+        );
+        changed = true;
+      }
+    } else if (details.pointerCount >= 2) {
+      if (widget.allowZoom && _lastScale > 0 && details.scale > 0) {
+        final relativeScale = details.scale / _lastScale;
+        _lastScale = details.scale;
+        if (relativeScale.isFinite && (relativeScale - 1.0).abs() > 0.0005) {
+          _distance = (_distance / relativeScale).clamp(
+            _minDistance,
+            _maxDistance,
+          );
+          changed = true;
+        }
+      }
+      if (widget.allowOrbit && details.focalPointDelta != Offset.zero) {
+        _azimuth -= details.focalPointDelta.dx * _orbitSensitivity * 0.6;
+        _pitch = (_pitch + details.focalPointDelta.dy * _orbitSensitivity * 0.6)
+            .clamp(_minPitch, _maxPitch);
+        changed = true;
+      }
+    }
+
+    if (changed) {
       _sceneViewController.requestFrame();
     }
   }
 
-  void _handlePointerUp(PointerUpEvent event) {
-    if (event.pointer != _activePointerId) return;
-    final wasTap = _pointerTravel < _tapSlopPx;
-    _activePointerId = null;
-    _lastPointerPos = null;
-    _pointerTravel = 0.0;
-
-    if (wasTap) {
-      _handleTapPick(event.localPosition);
-    }
+  void _handleScaleEnd(ScaleEndDetails details) {
+    _scalePointerCount = 0;
+    _lastScale = 1.0;
   }
 
-  void _handlePointerCancel(PointerCancelEvent event) {
-    if (event.pointer != _activePointerId) return;
-    _activePointerId = null;
-    _lastPointerPos = null;
-    _pointerTravel = 0.0;
+  void _handleTapUp(TapUpDetails details) {
+    _handleTapPick(details.localPosition);
   }
 
   void _handleTapPick(Offset localPosition) {
@@ -587,19 +676,33 @@ class _BodyHeatmap3DWidgetState extends State<BodyHeatmap3DWidget>
           fit: StackFit.expand,
           children: [
             if (scene != null)
-              Listener(
-                behavior: HitTestBehavior.opaque,
-                onPointerDown: _handlePointerDown,
-                onPointerMove: _handlePointerMove,
-                onPointerUp: _handlePointerUp,
-                onPointerCancel: _handlePointerCancel,
-                child: GestureDetector(
+              if (widget.allowOrbit || widget.allowZoom)
+                GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  // Claim drag gestures inside scroll views while Listener
-                  // drives precise orbit + tap-vs-drag picking.
-                  onPanStart: (_) {},
-                  onPanUpdate: (_) {},
-                  onPanEnd: (_) {},
+                  onTapUp: _handleTapUp,
+                  onScaleStart: _handleScaleStart,
+                  onScaleUpdate: _handleScaleUpdate,
+                  onScaleEnd: _handleScaleEnd,
+                  child: SceneView(
+                    scene,
+                    renderMode: SceneRenderMode.onDemand,
+                    controller: _sceneViewController,
+                    cameraBuilder: (_) => _buildCamera(),
+                    errorBuilder: (context, error, retry) {
+                      _scheduleFallback();
+                      return _buildFallback2D();
+                    },
+                  ),
+                )
+              else
+                // Listener never enters the gesture arena, so vertical scroll
+                // views parented above this widget scroll natively.
+                Listener(
+                  behavior: HitTestBehavior.opaque,
+                  onPointerDown: _handlePassivePointerDown,
+                  onPointerMove: _handlePassivePointerMove,
+                  onPointerUp: _handlePassivePointerUp,
+                  onPointerCancel: _handlePassivePointerCancel,
                   child: SceneView(
                     scene,
                     renderMode: SceneRenderMode.onDemand,
@@ -611,7 +714,6 @@ class _BodyHeatmap3DWidgetState extends State<BodyHeatmap3DWidget>
                     },
                   ),
                 ),
-              ),
             IgnorePointer(
               ignoring: _isSceneReady,
               child: AnimatedOpacity(

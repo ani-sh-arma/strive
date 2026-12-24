@@ -66,13 +66,35 @@ void main() {
     }
 
     testWidgets(
-      'renders Strive header, 3D humanoid stage, StatStrip, and Start workout above the fold with zero overflow',
+      'renders Strive header, ~70% non-rotatable 3D humanoid stage, fullscreen CTA, StatStrip, and Start workout above the fold with zero overflow',
       (tester) async {
         configurePhoneViewport(tester);
         await pumpReady(tester);
 
         expect(find.text('Strive'), findsOneWidget);
-        expect(find.byType(BodyHeatmap3DWidget), findsOneWidget);
+        final heatmapFinder = find.byType(BodyHeatmap3DWidget);
+        expect(heatmapFinder, findsOneWidget);
+
+        final heatmap = tester.widget<BodyHeatmap3DWidget>(heatmapFinder);
+        expect(heatmap.allowOrbit, isFalse);
+        expect(heatmap.allowZoom, isFalse);
+
+        final stageRect = tester.getRect(heatmapFinder);
+        expect(stageRect.height, greaterThanOrEqualTo(430.0));
+
+        final fullscreenBtnFinder =
+            find.byKey(const Key('home_fullscreen_3d_button'));
+        expect(fullscreenBtnFinder, findsOneWidget);
+        expect(find.byKey(const Key('home_front_back_toggle')), findsOneWidget);
+
+        final fullscreenRect = tester.getRect(fullscreenBtnFinder);
+        final frontBackRect = tester.getRect(
+          find.byKey(const Key('home_front_back_toggle')),
+        );
+        expect(fullscreenRect.center.dx, greaterThan(frontBackRect.center.dx));
+        expect(fullscreenRect.bottom, lessThanOrEqualTo(stageRect.bottom));
+        expect(fullscreenRect.right, lessThanOrEqualTo(stageRect.right));
+
         expect(find.byType(StatStrip), findsOneWidget);
         expect(find.text('Sets this week'), findsOneWidget);
         expect(find.text('Muscles hit'), findsOneWidget);
@@ -82,7 +104,7 @@ void main() {
         // Ensure core elements are all inside the initial 844px viewport.
         for (final finder in [
           find.text('Strive'),
-          find.byType(BodyHeatmap3DWidget),
+          heatmapFinder,
           find.byType(StatStrip),
           find.text('Start workout'),
         ]) {

@@ -209,6 +209,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      final widget = tester.widget<BodyHeatmap3DWidget>(
+        find.byType(BodyHeatmap3DWidget),
+      );
+      expect(widget.allowOrbit, isTrue);
+      expect(widget.allowZoom, isFalse);
+
       final fallbackFinder = find.byType(BodyHeatmap2DWidget);
       expect(fallbackFinder, findsOneWidget);
 
@@ -221,6 +227,60 @@ void main() {
 
       fallback.onSelectSubMuscle(AnatomyIds.lats);
       expect(selected, AnatomyIds.lats);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('accepts explicit allowOrbit and allowZoom flags',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                Expanded(
+                  child: BodyHeatmap3DWidget(
+                    key: const Key('locked_heatmap'),
+                    subMuscleStats: const {},
+                    displayMode: HeatmapDisplayMode.volume,
+                    selectedSubMuscleId: null,
+                    highlightGaps: false,
+                    allowOrbit: false,
+                    allowZoom: false,
+                    onSelectSubMuscle: (_) {},
+                  ),
+                ),
+                Expanded(
+                  child: BodyHeatmap3DWidget(
+                    key: const Key('interactive_heatmap'),
+                    subMuscleStats: const {},
+                    displayMode: HeatmapDisplayMode.recovery,
+                    selectedSubMuscleId: null,
+                    highlightGaps: true,
+                    allowOrbit: true,
+                    allowZoom: true,
+                    onSelectSubMuscle: (_) {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final locked = tester.widget<BodyHeatmap3DWidget>(
+        find.byKey(const Key('locked_heatmap')),
+      );
+      expect(locked.allowOrbit, isFalse);
+      expect(locked.allowZoom, isFalse);
+
+      final interactive = tester.widget<BodyHeatmap3DWidget>(
+        find.byKey(const Key('interactive_heatmap')),
+      );
+      expect(interactive.allowOrbit, isTrue);
+      expect(interactive.allowZoom, isTrue);
+
+      expect(find.byType(BodyHeatmap2DWidget), findsNWidgets(2));
       expect(tester.takeException(), isNull);
     });
   });

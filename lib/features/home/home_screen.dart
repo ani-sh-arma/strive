@@ -192,8 +192,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 subStats.length)
             .clamp(0.0, 100.0);
 
-    final screenHeight = MediaQuery.sizeOf(context).height;
-    final stageHeight = (screenHeight * 0.50).clamp(340.0, 440.0);
+    final safeHeight = MediaQuery.sizeOf(context).height -
+        MediaQuery.paddingOf(context).top -
+        MediaQuery.paddingOf(context).bottom -
+        64;
+    final stageHeight = (safeHeight * 0.68).clamp(430.0, 580.0);
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -234,7 +237,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
 
-            // Full-bleed floating 3D humanoid hero stage
+            // Full-bleed floating 3D humanoid hero stage (~70% of usable screen)
             SliverToBoxAdapter(
               child: SizedBox(
                 height: stageHeight,
@@ -249,6 +252,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       physiquePreset: prefs.physiquePreset,
                       cameraPreset: _cameraPreset,
                       cameraPresetVersion: _cameraPresetVersion,
+                      allowOrbit: false,
+                      allowZoom: false,
                       onSelectSubMuscle: (id) {
                         if (id == null) {
                           setState(() => _selectedSubMuscleId = null);
@@ -270,41 +275,53 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       bottom: 10,
                       child: Row(
                         children: [
-                          _StagePillButton(
-                            label: _cameraPreset == BodyCameraPreset.back
-                                ? 'Back'
-                                : 'Front',
-                            icon: Icons.flip_camera_android_outlined,
-                            tooltip: 'Switch front or back view',
-                            onTap: _flipView,
-                          ),
-                          const SizedBox(width: 8),
                           Expanded(
                             child: Align(
-                              alignment: Alignment.centerRight,
+                              alignment: Alignment.centerLeft,
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerRight,
+                                alignment: Alignment.centerLeft,
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
+                                    _StagePillButton(
+                                      key: const Key('home_front_back_toggle'),
+                                      label: _cameraPreset ==
+                                              BodyCameraPreset.back
+                                          ? 'Back'
+                                          : 'Front',
+                                      icon: Icons.flip_camera_android_outlined,
+                                      tooltip: 'Switch front or back view',
+                                      onTap: _flipView,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    _StageModeToggle(
+                                      mode: displayMode,
+                                      onChanged: _setDisplayMode,
+                                    ),
                                     if (displayMode ==
                                         HeatmapDisplayMode.volume) ...[
+                                      const SizedBox(width: 6),
                                       _StagePillButton(
                                         label: timeWindow.shortLabel,
                                         tooltip: 'Change time range',
                                         onTap: () =>
                                             _cycleTimeWindow(timeWindow),
                                       ),
-                                      const SizedBox(width: 6),
                                     ],
-                                    _StageModeToggle(
-                                      mode: displayMode,
-                                      onChanged: _setDisplayMode,
-                                    ),
                                   ],
                                 ),
                               ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _StageIconButton(
+                            key: const Key('home_fullscreen_3d_button'),
+                            icon: Icons.open_in_full_rounded,
+                            tooltip: 'Full screen 3D view',
+                            onTap: () => GoRouter.maybeOf(context)?.push(
+                              '/body-fullscreen',
+                              extra: _cameraPreset,
                             ),
                           ),
                         ],
@@ -557,6 +574,7 @@ class _PhysiqueTogglePill extends StatelessWidget {
 
 class _StagePillButton extends StatelessWidget {
   const _StagePillButton({
+    super.key,
     required this.label,
     required this.tooltip,
     required this.onTap,
@@ -608,6 +626,46 @@ class _StagePillButton extends StatelessWidget {
                 ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StageIconButton extends StatelessWidget {
+  const _StageIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(12);
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: AppColors.transparent,
+        borderRadius: radius,
+        child: Ink(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: AppColors.surface.withValues(alpha: 0.92),
+            borderRadius: radius,
+            border: Border.all(color: AppColors.borderSubtle, width: 1),
+          ),
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onTap,
+            splashColor: AppColors.ink.withValues(alpha: 0.08),
+            child: Icon(icon, size: 19, color: AppColors.ink),
           ),
         ),
       ),

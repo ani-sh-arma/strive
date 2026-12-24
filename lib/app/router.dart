@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/body_map/body_heatmap_3d_widget.dart';
+import '../features/body_map/fullscreen_body_screen.dart';
 import '../features/body_metrics/body_metrics_screen.dart';
 import '../features/cardio/cardio_screen.dart';
 import '../features/exercises/exercise_detail_screen.dart';
@@ -64,6 +66,36 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/body-fullscreen',
+        pageBuilder: (context, state) {
+          final initialPreset = state.extra is BodyCameraPreset
+              ? state.extra! as BodyCameraPreset
+              : BodyCameraPreset.front;
+          return CustomTransitionPage<void>(
+            key: state.pageKey,
+            transitionDuration: const Duration(milliseconds: 320),
+            reverseTransitionDuration: const Duration(milliseconds: 260),
+            child: FullScreenBodyScreen(initialCameraPreset: initialPreset),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+              final curved = CurvedAnimation(
+                parent: animation,
+                curve: Curves.easeOutCubic,
+                reverseCurve: Curves.easeInCubic,
+              );
+              return FadeTransition(
+                opacity: curved,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.96, end: 1.0).animate(curved),
+                  child: child,
+                ),
+              );
+            },
+          );
+        },
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
