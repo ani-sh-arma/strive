@@ -2,25 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../core/domain/entities/anatomy_entities.dart';
-import '../core/domain/entities/preferences_entities.dart';
-import '../features/body_map/body_map_view.dart';
 import '../features/body_metrics/body_metrics_screen.dart';
 import '../features/cardio/cardio_screen.dart';
 import '../features/exercises/exercise_detail_screen.dart';
 import '../features/exercises/exercise_library_screen.dart';
-import '../features/gamification/audit_screen.dart';
 import '../features/gamification/profile_screen.dart';
 import '../features/health/health_hub_screen.dart';
+import '../features/home/home_screen.dart';
 import '../features/mobility/mobility_screen.dart';
 import '../features/nutrition/nutrition_screen.dart';
+import '../features/progress/progress_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/sharing/share_and_export_screen.dart';
-import '../features/today/today_screen.dart';
 import '../features/workout/active_workout_screen.dart';
 import '../features/workout/routine_builder_screen.dart';
 import '../features/workout/train_screen.dart';
-import 'providers/app_providers.dart';
 import 'theme/app_colors.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -28,7 +24,7 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
-    initialLocation: '/today',
+    initialLocation: '/home',
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -38,23 +34,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/today',
-                builder: (context, state) => const TodayScreen(),
+                path: '/home',
+                builder: (context, state) => const HomeScreen(),
               ),
             ],
           ),
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/body-map',
-                builder: (context, state) => const BodyMapRoutePage(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/train',
+                path: '/workouts',
                 builder: (context, state) => const TrainScreen(),
               ),
             ],
@@ -62,8 +50,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/audit',
-                builder: (context, state) => const AuditScreen(),
+                path: '/progress',
+                builder: (context, state) => const ProgressScreen(),
               ),
             ],
           ),
@@ -164,32 +152,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
 });
 
-class _StriveShellScaffold extends ConsumerWidget {
+class _StriveShellScaffold extends StatelessWidget {
   const _StriveShellScaffold({required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final zeroSubMuscleCount = ref.watch(
-      subMuscleStatsProvider.select(
-        (map) => map.values
-            .where((s) => s.effectiveWeeklySets <= 0.001)
-            .length,
-      ),
-    );
-
+  Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.oledBackground,
+      backgroundColor: AppColors.canvas,
       body: navigationShell,
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
-          color: AppColors.surfaceBase,
+          color: AppColors.canvas,
           border: Border(
             top: BorderSide(color: AppColors.borderSubtle, width: 1),
           ),
         ),
         child: NavigationBar(
+          backgroundColor: AppColors.canvas,
           selectedIndex: navigationShell.currentIndex,
           onDestinationSelected: (index) {
             navigationShell.goBranch(
@@ -197,108 +178,28 @@ class _StriveShellScaffold extends ConsumerWidget {
               initialLocation: index == navigationShell.currentIndex,
             );
           },
-          destinations: [
-            const NavigationDestination(
-              icon: Icon(Icons.dashboard_outlined),
-              selectedIcon: Icon(Icons.dashboard_rounded),
-              label: 'Today',
-            ),
-            const NavigationDestination(
+          destinations: const [
+            NavigationDestination(
               icon: Icon(Icons.accessibility_new_outlined),
               selectedIcon: Icon(Icons.accessibility_new_rounded),
-              label: 'Body Map',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.fitness_center_outlined),
-              selectedIcon: Icon(Icons.fitness_center_rounded),
-              label: 'Train',
+              label: 'Home',
             ),
             NavigationDestination(
-              icon: Badge(
-                isLabelVisible: zeroSubMuscleCount > 0,
-                backgroundColor: AppColors.accentAmber,
-                textColor: AppColors.oledBackground,
-                label: Text(
-                  zeroSubMuscleCount.toString(),
-                  style: const TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                child: const Icon(Icons.checklist_rounded),
-              ),
-              selectedIcon: Badge(
-                isLabelVisible: zeroSubMuscleCount > 0,
-                backgroundColor: AppColors.accentAmber,
-                textColor: AppColors.oledBackground,
-                label: Text(
-                  zeroSubMuscleCount.toString(),
-                  style: const TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                child: const Icon(Icons.fact_check_rounded),
-              ),
-              label: 'Audit',
+              icon: Icon(Icons.fitness_center_outlined),
+              selectedIcon: Icon(Icons.fitness_center_rounded),
+              label: 'Workouts',
             ),
-            const NavigationDestination(
+            NavigationDestination(
+              icon: Icon(Icons.bar_chart_outlined),
+              selectedIcon: Icon(Icons.bar_chart_rounded),
+              label: 'Progress',
+            ),
+            NavigationDestination(
               icon: Icon(Icons.person_outline_rounded),
               selectedIcon: Icon(Icons.person_rounded),
               label: 'Profile',
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Thin wrapper connecting Riverpod state to the standalone [BodyMapView].
-class BodyMapRoutePage extends ConsumerWidget {
-  const BodyMapRoutePage({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final muscleGroups = ref.watch(muscleGroupsProvider).valueOrNull ?? const [];
-    final subMuscles = ref.watch(subMusclesProvider).valueOrNull ?? const [];
-    final subStats = ref.watch(subMuscleStatsProvider);
-    final groupStats = ref.watch(muscleGroupStatsProvider);
-    final alerts = ref.watch(imbalanceAlertsProvider);
-    final preferences = ref.watch(userPreferencesProvider).valueOrNull ??
-        UserPreferences.defaults;
-    final timeWindow = ref.watch(selectedTimeWindowProvider);
-    final displayMode = ref.watch(selectedHeatmapModeProvider);
-    final exercisesForSubMuscle = ref.watch(exercisesForSubMuscleProvider);
-
-    return Scaffold(
-      backgroundColor: AppColors.oledBackground,
-      body: SafeArea(
-        child: BodyMapView(
-          muscleGroups: muscleGroups,
-          subMuscles: subMuscles,
-          subMuscleStats: subStats,
-          muscleGroupStats: groupStats,
-          imbalanceAlerts: alerts,
-          preferences: preferences,
-          timeWindow: timeWindow,
-          displayMode: displayMode,
-          exercisesForSubMuscle: exercisesForSubMuscle,
-          onTimeWindowChanged: (window) {
-            ref.read(selectedTimeWindowProvider.notifier).state = window;
-          },
-          onDisplayModeChanged: (mode) {
-            ref.read(selectedHeatmapModeProvider.notifier).state = mode;
-          },
-          onQuickLogExercise: (Exercise exercise) async {
-            await ref
-                .read(activeWorkoutControllerProvider.notifier)
-                .startWithExercise(exercise);
-            if (context.mounted) {
-              await context.push('/workout/active');
-            }
-          },
-          onSharePhysique: () => context.push('/share'),
         ),
       ),
     );

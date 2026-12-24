@@ -34,11 +34,11 @@ class ConsistencyHeatmapCard extends StatelessWidget {
   }
 
   static Color _colorForLevel(int level) => switch (level) {
-        0 => AppColors.surfaceElevated,
-        1 => AppColors.accentEmerald.withValues(alpha: 0.28),
-        2 => AppColors.accentEmerald.withValues(alpha: 0.52),
-        3 => AppColors.accentEmerald.withValues(alpha: 0.78),
-        _ => AppColors.accentEmerald,
+        0 => AppColors.surfaceRaised,
+        1 => AppColors.sageMint.withValues(alpha: 0.28),
+        2 => AppColors.sageMint.withValues(alpha: 0.52),
+        3 => AppColors.sageMint.withValues(alpha: 0.78),
+        _ => AppColors.sageMint,
       };
 
   static Color _borderForLevel(int level) =>
@@ -114,8 +114,8 @@ class ConsistencyHeatmapCard extends StatelessWidget {
                   label: 'Active days',
                   value: '$activeDays',
                   accentColor: activeDays > 0
-                      ? AppColors.accentEmerald
-                      : AppColors.textPrimary,
+                      ? AppColors.sageMint
+                      : AppColors.ink,
                 ),
               ),
               const SizedBox(width: 8),
@@ -174,7 +174,7 @@ class ConsistencyHeatmapCard extends StatelessWidget {
                                     style: AppTypography.labelSmall.copyWith(
                                       fontSize: 9.5,
                                       letterSpacing: 0.1,
-                                      color: AppColors.textMuted,
+                                      color: AppColors.inkMuted,
                                     ),
                                   ),
                                 ),
@@ -208,7 +208,7 @@ class ConsistencyHeatmapCard extends StatelessWidget {
                                   style: AppTypography.labelSmall.copyWith(
                                     fontSize: 9.5,
                                     letterSpacing: 0,
-                                    color: AppColors.textMuted,
+                                    color: AppColors.inkMuted,
                                   ),
                                 ),
                               );
@@ -248,13 +248,13 @@ class ConsistencyHeatmapCard extends StatelessWidget {
                                         height: cellSize,
                                         decoration: BoxDecoration(
                                           color: isFuture
-                                              ? AppColors.surfaceBase
+                                              ? AppColors.surface
                                               : _colorForLevel(level),
                                           borderRadius:
                                               BorderRadius.circular(4),
                                           border: Border.all(
                                             color: isToday
-                                                ? AppColors.textPrimary
+                                                ? AppColors.ink
                                                     .withValues(alpha: 0.7)
                                                 : isFuture
                                                     ? AppColors.borderSubtle
@@ -300,7 +300,7 @@ class ConsistencyHeatmapCard extends StatelessWidget {
                     style: AppTypography.labelSmall.copyWith(
                       fontSize: 9.5,
                       letterSpacing: 0,
-                      color: AppColors.textMuted,
+                      color: AppColors.inkMuted,
                     ),
                   ),
                   const SizedBox(width: 5),
@@ -326,7 +326,7 @@ class ConsistencyHeatmapCard extends StatelessWidget {
                     style: AppTypography.labelSmall.copyWith(
                       fontSize: 9.5,
                       letterSpacing: 0,
-                      color: AppColors.textMuted,
+                      color: AppColors.inkMuted,
                     ),
                   ),
                 ],
@@ -343,7 +343,7 @@ class _SummaryMetric extends StatelessWidget {
   const _SummaryMetric({
     required this.label,
     required this.value,
-    this.accentColor = AppColors.textPrimary,
+    this.accentColor = AppColors.ink,
   });
 
   final String label;
@@ -355,7 +355,7 @@ class _SummaryMetric extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
+        color: AppColors.surfaceRaised,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.borderSubtle),
       ),
@@ -377,7 +377,7 @@ class _SummaryMetric extends StatelessWidget {
             style: AppTypography.labelSmall.copyWith(
               fontSize: 10,
               letterSpacing: 0.1,
-              color: AppColors.textSecondary,
+              color: AppColors.inkSecondary,
             ),
           ),
         ],

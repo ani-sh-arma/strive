@@ -29,7 +29,7 @@ class HealthHubScreen extends ConsumerWidget {
       SnackBar(
         content: Text(
           result.stepGoalXpAwarded
-              ? 'Readiness updated · +${ReadinessAndCardioEngine.dailyStepGoalXp} XP step goal!'
+              ? 'Readiness updated, +${ReadinessAndCardioEngine.dailyStepGoalXp} XP step goal!'
               : 'Readiness check-in saved.',
         ),
       ),
@@ -47,9 +47,9 @@ class HealthHubScreen extends ConsumerWidget {
     final cardioSummary = ref.watch(weeklyCardioSummaryProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.oledBackground,
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        title: const Text('Health OS'),
+        title: const Text('Daily habits'),
         actions: [
           IconButton(
             tooltip: 'Readiness check-in',
@@ -111,8 +111,8 @@ class _DailyReadinessHeroCard extends StatelessWidget {
     final accent = _bandColor;
     return ObsidianCard(
       key: const Key('health_hub_readiness_card'),
-      useHeroGradient: true,
-      borderColor: accent.withValues(alpha: 0.45),
+      useHeroGradient: false,
+      borderColor: accent.withValues(alpha: 0.35),
       borderRadius: 20,
       padding: const EdgeInsets.all(18),
       onTap: onTap,
@@ -129,7 +129,7 @@ class _DailyReadinessHeroCard extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Daily readiness',
+                  'Daily check-in',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.titleSmall.copyWith(
@@ -286,7 +286,7 @@ class _NutritionSummaryCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Nutrition & macros',
+                  'Food & water',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.titleMedium,
@@ -415,7 +415,7 @@ class _BodyCompositionCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Body composition',
+                  'Body weight',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.titleMedium,
@@ -437,7 +437,7 @@ class _BodyCompositionCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '7-day trend weight',
+                      '7-day weight trend',
                       style: AppTypography.bodySmall,
                     ),
                     const SizedBox(height: 2),
@@ -534,7 +534,7 @@ class _CardioActivityCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Cardio & activity',
+                  'Cardio & sleep',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.titleMedium,

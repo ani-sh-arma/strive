@@ -79,7 +79,7 @@ class _WeeklyVolumeTrendChartState extends State<WeeklyVolumeTrendChart> {
                     Text(
                       'Avg $avgMetricText over ${widget.selectedWeeks} weeks',
                       style: AppTypography.tabular(AppTypography.bodySmall)
-                          .copyWith(color: AppColors.textSecondary),
+                          .copyWith(color: AppColors.inkSecondary),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -117,7 +117,7 @@ class _WeeklyVolumeTrendChartState extends State<WeeklyVolumeTrendChart> {
               height: 150,
               width: double.infinity,
               decoration: BoxDecoration(
-                color: AppColors.surfaceElevated,
+                color: AppColors.surfaceRaised,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: AppColors.borderSubtle),
               ),
@@ -141,7 +141,7 @@ class _WeeklyVolumeTrendChartState extends State<WeeklyVolumeTrendChart> {
 
   Widget _buildLineChart(List<WeeklyVolumeBucket> buckets) {
     final isSets = _metric == _VolumeTrendMetric.sets;
-    final accent = isSets ? AppColors.accentEmerald : AppColors.accentCyan;
+    final accent = isSets ? AppColors.sageMint : AppColors.focusBlue;
 
     final values = buckets.map((b) {
       if (isSets) return b.workingSets.toDouble();
@@ -178,7 +178,7 @@ class _WeeklyVolumeTrendChartState extends State<WeeklyVolumeTrendChart> {
         lineTouchData: LineTouchData(
           handleBuiltInTouches: true,
           touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => AppColors.surfaceHighest,
+            getTooltipColor: (_) => AppColors.surfaceControl,
             tooltipRoundedRadius: 10,
             tooltipBorder: const BorderSide(color: AppColors.borderStrong),
             getTooltipItems: (touchedSpots) {
@@ -225,7 +225,7 @@ class _WeeklyVolumeTrendChartState extends State<WeeklyVolumeTrendChart> {
                   meta: meta,
                   child: Text(
                     label,
-                    style: AppTypography.metricSmall(color: AppColors.textMuted)
+                    style: AppTypography.metricSmall(color: AppColors.inkMuted)
                         .copyWith(fontSize: 9.5),
                   ),
                 );
@@ -251,7 +251,7 @@ class _WeeklyVolumeTrendChartState extends State<WeeklyVolumeTrendChart> {
                   space: 6,
                   child: Text(
                     label,
-                    style: AppTypography.metricSmall(color: AppColors.textMuted)
+                    style: AppTypography.metricSmall(color: AppColors.inkMuted)
                         .copyWith(fontSize: 9.5),
                   ),
                 );
@@ -275,7 +275,7 @@ class _WeeklyVolumeTrendChartState extends State<WeeklyVolumeTrendChart> {
                 radius: index == buckets.length - 1 ? 4.0 : 2.8,
                 color: accent,
                 strokeWidth: 1.5,
-                strokeColor: AppColors.surfaceBase,
+                strokeColor: AppColors.surface,
               ),
             ),
             belowBarData: BarAreaData(
@@ -316,7 +316,7 @@ class _RangeSelector extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
+        color: AppColors.surfaceRaised,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.borderSubtle),
       ),
@@ -330,7 +330,7 @@ class _RangeSelector extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
               decoration: BoxDecoration(
                 color: isActive
-                    ? AppColors.surfaceHighest
+                    ? AppColors.surfaceControl
                     : AppColors.transparent,
                 borderRadius: BorderRadius.circular(7),
                 border: isActive
@@ -341,8 +341,8 @@ class _RangeSelector extends StatelessWidget {
                 '${w}w',
                 style: AppTypography.metricSmall(
                   color: isActive
-                      ? AppColors.accentEmerald
-                      : AppColors.textMuted,
+                      ? AppColors.sageMint
+                      : AppColors.inkMuted,
                 ).copyWith(fontSize: 11),
               ),
             ),
@@ -373,19 +373,19 @@ class _MetricToggleChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
           color: selected
-              ? AppColors.accentEmerald.withValues(alpha: 0.14)
-              : AppColors.surfaceElevated,
+              ? AppColors.sageMint.withValues(alpha: 0.14)
+              : AppColors.surfaceRaised,
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
             color: selected
-                ? AppColors.accentEmerald.withValues(alpha: 0.45)
+                ? AppColors.sageMint.withValues(alpha: 0.45)
                 : AppColors.borderSubtle,
           ),
         ),
         child: Text(
           label,
           style: AppTypography.labelSmall.copyWith(
-            color: selected ? AppColors.accentEmerald : AppColors.textSecondary,
+            color: selected ? AppColors.sageMint : AppColors.inkSecondary,
             letterSpacing: 0.1,
           ),
         ),

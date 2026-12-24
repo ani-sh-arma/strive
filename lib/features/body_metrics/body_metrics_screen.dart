@@ -42,9 +42,9 @@ class BodyMetricsScreen extends ConsumerWidget {
     final filteredTrend = _filterTrendByRange(allTrendPoints, selectedRangeDays);
 
     return Scaffold(
-      backgroundColor: AppColors.oledBackground,
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        title: const Text('Body composition'),
+        title: const Text('Body weight'),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
@@ -56,7 +56,7 @@ class BodyMetricsScreen extends ConsumerWidget {
           const SizedBox(height: 22),
           SectionHeader(
             title: 'Weight trend',
-            subtitle: 'Raw weigh-ins & 7-day EMA in ${weightUnit.symbol}',
+            subtitle: 'Daily weigh-ins and smoothed trend in ${weightUnit.symbol}',
           ),
           const SizedBox(height: 10),
           _RangeSelectorRow(
@@ -179,8 +179,8 @@ class _HeroSummaryCard extends StatelessWidget {
         weeklyRate == null ? null : _formatWeeklyRate(weeklyRate, weightUnit);
 
     return ObsidianCard(
-      useHeroGradient: true,
-      borderColor: AppColors.borderStrong,
+      useHeroGradient: false,
+      borderColor: AppColors.borderSubtle,
       borderRadius: 20,
       padding: const EdgeInsets.all(18),
       child: Column(
@@ -190,9 +190,9 @@ class _HeroSummaryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '7-day EMA trend weight',
+                  '7-day weight trend',
                   style: AppTypography.labelMedium.copyWith(
-                    color: AppColors.textSecondary,
+                    color: AppColors.inkSecondary,
                   ),
                 ),
               ),
@@ -481,7 +481,7 @@ class _WeightTrendChart extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'Tap "Log weigh-in" below to plot your EMA trend.',
+                'Tap "Log weigh-in" below to plot your trend.',
                 textAlign: TextAlign.center,
                 style: AppTypography.bodySmall,
               ),
@@ -602,7 +602,7 @@ class _WeightTrendChart extends StatelessWidget {
                   final isEma = spot.barIndex == 1;
                   final dateLabel =
                       DateFormat('MMM d').format(points[idx].date.toLocal());
-                  final prefix = isEma ? 'EMA' : 'Raw';
+                  final prefix = isEma ? 'Trend' : 'Raw';
                   return LineTooltipItem(
                     isEma
                         ? '$prefix ${spot.y.toStringAsFixed(1)} ${weightUnit.symbol}'

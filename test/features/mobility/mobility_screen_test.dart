@@ -83,7 +83,7 @@ void main() {
         configurePhoneViewport(tester);
         await pumpReady(tester);
 
-        expect(find.text('Warm-up & mobility'), findsOneWidget);
+        expect(find.text('Warm-up & stretches'), findsOneWidget);
         expect(find.text('Target muscles'), findsOneWidget);
         expect(find.text('Dynamic warm-up protocol'), findsOneWidget);
 

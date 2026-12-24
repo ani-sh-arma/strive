@@ -46,7 +46,7 @@ class MobilityScreen extends ConsumerWidget {
       SnackBar(
         content: Text(
           awardedXp > 0
-              ? 'Drill completed · +$awardedXp XP'
+              ? 'Drill completed, +$awardedXp XP'
               : 'Drill logged again today.',
         ),
       ),
@@ -75,9 +75,9 @@ class MobilityScreen extends ConsumerWidget {
     });
 
     return Scaffold(
-      backgroundColor: AppColors.oledBackground,
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        title: const Text('Warm-up & mobility'),
+        title: const Text('Warm-up & stretches'),
         actions: [
           IconButton(
             tooltip: 'Log joint check-in',
@@ -153,7 +153,7 @@ class MobilityScreen extends ConsumerWidget {
           SectionHeader(
             title: 'Dynamic warm-up protocol',
             subtitle:
-                '${protocol.drills.length} drills · ~${protocol.estimatedMinutes} min · +${MobilityEngine.mobilityDrillXp} XP each',
+                '${protocol.drills.length} drills, ~${protocol.estimatedMinutes} min, +${MobilityEngine.mobilityDrillXp} XP each',
           ),
           const SizedBox(height: 10),
           for (var i = 0; i < protocol.drills.length; i++) ...[
@@ -278,7 +278,7 @@ class _ProtocolHeroCard extends StatelessWidget {
     final progress = total > 0 ? (doneCount / total).clamp(0.0, 1.0) : 0.0;
 
     return ObsidianCard(
-      useHeroGradient: true,
+      useHeroGradient: false,
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -862,11 +862,11 @@ class _RampUpCalculatorCardState
             contentPadding: EdgeInsets.zero,
             dense: true,
             title: const Text(
-              'Heavy compound single',
+              'Heavy primer rep',
               style: AppTypography.titleSmall,
             ),
             subtitle: Text(
-              'Add 88% × 1 potentiation rep at ${UnitConverter.formatWeight(60, widget.weightUnit)}+',
+              'Add 88% × 1 heavy primer rep at ${UnitConverter.formatWeight(60, widget.weightUnit)}+',
               style: AppTypography.bodySmall,
             ),
             onChanged: (value) =>

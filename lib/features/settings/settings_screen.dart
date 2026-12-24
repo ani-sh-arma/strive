@@ -214,20 +214,24 @@ class SettingsScreen extends ConsumerWidget {
                   ],
                 ),
                 const Divider(color: AppColors.borderSubtle, height: 24),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    'Use 2D body map',
-                    style: AppTypography.titleSmall,
-                  ),
-                  subtitle: Text(
-                    'Saves battery or skips 3D rendering on older phones.',
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.inkSecondary,
+                Material(
+                  type: MaterialType.transparency,
+                  child: SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      'Use 2D body map',
+                      style: AppTypography.titleSmall,
                     ),
+                    subtitle: Text(
+                      'Saves battery or skips 3D rendering on older phones.',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.inkSecondary,
+                      ),
+                    ),
+                    value: prefs.prefer2dHeatmap,
+                    onChanged: (v) =>
+                        update(prefs.copyWith(prefer2dHeatmap: v)),
                   ),
-                  value: prefs.prefer2dHeatmap,
-                  onChanged: (v) => update(prefs.copyWith(prefer2dHeatmap: v)),
                 ),
               ],
             ),

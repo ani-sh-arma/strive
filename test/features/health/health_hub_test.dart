@@ -208,17 +208,17 @@ void main() {
         await configurePhoneViewport(tester);
         await pumpReady(tester);
 
-        expect(find.text('Health OS'), findsOneWidget);
-        expect(find.text('Daily readiness'), findsOneWidget);
+        expect(find.text('Daily habits'), findsOneWidget);
+        expect(find.text('Daily check-in'), findsOneWidget);
         expect(find.text('/ 100'), findsOneWidget);
-        expect(find.text('Nutrition & macros'), findsOneWidget);
+        expect(find.text('Food & water'), findsOneWidget);
         expect(find.text('0'), findsOneWidget);
         expect(find.text('/ 2,400 kcal'), findsOneWidget);
         expect(find.text('0g / 170g'), findsOneWidget);
         expect(find.text('0.0 / 3.0 L'), findsOneWidget);
-        expect(find.text('Body composition'), findsOneWidget);
+        expect(find.text('Body weight'), findsOneWidget);
         expect(find.text('No weigh-ins yet'), findsOneWidget);
-        expect(find.text('Cardio & activity'), findsOneWidget);
+        expect(find.text('Cardio & sleep'), findsOneWidget);
         expect(find.text('0 / 10,000'), findsOneWidget);
 
         expect(tester.takeException(), isNull);
@@ -233,7 +233,7 @@ void main() {
         await tester.runAsync(seedPopulatedHealthData);
         await pumpReady(tester);
 
-        expect(find.text('Health OS'), findsOneWidget);
+        expect(find.text('Daily habits'), findsOneWidget);
         // Readiness components visible.
         expect(find.text('Sleep'), findsOneWidget);
         expect(find.text('HRV'), findsOneWidget);
@@ -319,7 +319,7 @@ void main() {
         );
         await tester.tap(cardioCard);
         await tester.pumpAndSettle();
-        expect(find.text('Cardio & readiness'), findsOneWidget);
+        expect(find.text('Cardio & sleep'), findsOneWidget);
         await tester.pageBack();
         await tester.pumpAndSettle();
 
@@ -331,7 +331,7 @@ void main() {
         );
         await tester.tap(find.byKey(const Key('health_hub_readiness_card')));
         await tester.pumpAndSettle();
-        expect(find.text('Cardio & readiness'), findsOneWidget);
+        expect(find.text('Cardio & sleep'), findsOneWidget);
 
         expect(tester.takeException(), isNull);
         await unmountApp(tester);

@@ -77,8 +77,8 @@ void main() {
       await configurePhoneViewport(tester);
       await pumpReady(tester);
 
-      expect(find.text('Cardio & readiness'), findsOneWidget);
-      expect(find.text('Daily readiness'), findsOneWidget);
+      expect(find.text('Cardio & sleep'), findsOneWidget);
+      expect(find.text('Daily check-in'), findsOneWidget);
       expect(find.text('Offline manual'), findsOneWidget);
 
       await tester.scrollUntilVisible(

@@ -2,7 +2,6 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:myoforge/app/app_brand.dart';
 import 'package:myoforge/app/providers/app_providers.dart';
 import 'package:myoforge/app/providers/phase3_providers.dart';
 import 'package:myoforge/app/providers/phase4_providers.dart';
@@ -10,6 +9,7 @@ import 'package:myoforge/core/data/data_layer_bundle.dart';
 import 'package:myoforge/core/domain/anatomy_ids.dart';
 import 'package:myoforge/core/domain/engines/muscle_volume_engine.dart';
 import 'package:myoforge/core/domain/entities/preferences_entities.dart';
+import 'package:myoforge/features/body_map/body_heatmap_3d_widget.dart';
 import 'package:myoforge/features/mobility/mobility_screen.dart';
 import 'package:myoforge/features/quests/widgets/weekly_quests_card.dart';
 import 'package:myoforge/features/sharing/physique_share_card.dart';
@@ -80,38 +80,91 @@ void main() {
     }
 
     testWidgets(
-      'navigates cleanly across all 5 shell tabs with zero errors or overflows',
+      'navigates cleanly across all 4 bottom nav tabs with zero errors or overflows',
       (tester) async {
         await configurePhoneViewport(tester);
         await pumpAppReady(tester);
 
-        // Tab 0: Today
-        expect(find.text(AppBrand.name), findsWidgets);
+        // Verify exactly 4 NavigationDestinations.
+        final destinations = find.byType(NavigationDestination);
+        expect(destinations, findsNWidgets(4));
+        expect(
+          find.descendant(of: destinations, matching: find.text('Home')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: destinations, matching: find.text('Workouts')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: destinations, matching: find.text('Progress')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: destinations, matching: find.text('Profile')),
+          findsOneWidget,
+        );
+
+        // Tab 0: Home
+        expect(find.text('Strive'), findsOneWidget);
+        expect(find.byType(BodyHeatmap3DWidget), findsOneWidget);
+        expect(find.text('Sets this week'), findsOneWidget);
+        expect(find.text('Muscles hit'), findsOneWidget);
         expect(find.text('Start workout'), findsOneWidget);
 
-        // Tab 1: Body Map
-        await tester.tap(find.text('Body Map'));
+        // Tab 1: Workouts
+        await tester.tap(
+          find.descendant(of: destinations, matching: find.text('Workouts')),
+        );
         await tester.pumpAndSettle();
-        expect(find.text('Recovery'), findsOneWidget);
-        expect(find.text('30 Days'), findsOneWidget);
+        expect(find.text('Workouts'), findsWidgets);
+        expect(find.text('Your routines'), findsOneWidget);
+        expect(find.text('Tools'), findsOneWidget);
 
-        // Tab 2: Train
-        await tester.tap(find.text('Train'));
+        // Tab 2: Progress (Strength -> Muscles -> Body)
+        await tester.tap(
+          find.descendant(of: destinations, matching: find.text('Progress')),
+        );
         await tester.pumpAndSettle();
-        expect(find.text('Start empty workout'), findsOneWidget);
-        expect(find.text('Balanced Full Body'), findsOneWidget);
+        expect(find.text('Strength'), findsOneWidget);
 
-        // Tab 3: Audit
-        await tester.tap(find.text('Audit'));
+        await tester.tap(find.text('Muscles'));
         await tester.pumpAndSettle();
-        expect(find.text('Coverage audit'), findsOneWidget);
-        expect(find.text('11-muscle checklist'), findsOneWidget);
+        expect(find.text('Balance'), findsOneWidget);
+        expect(find.text('All muscle groups'), findsOneWidget);
 
-        // Tab 4: Profile
-        await tester.tap(find.text('Profile'));
+        await tester.tap(find.text('Body'));
         await tester.pumpAndSettle();
-        expect(find.text('Weekly volume distribution'), findsOneWidget);
-        expect(find.text('XP ledger'), findsOneWidget);
+        expect(find.text('Food & water'), findsOneWidget);
+        expect(find.text('Body weight'), findsOneWidget);
+        expect(find.text('Cardio & sleep'), findsOneWidget);
+
+        // Tab 3: Profile
+        await tester.tap(
+          find.descendant(of: destinations, matching: find.text('Profile')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Profile'), findsWidgets);
+        expect(find.text('Weekly goals'), findsOneWidget);
+
+        final profileScrollable = find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        await tester.scrollUntilVisible(
+          find.text('Workout history'),
+          250,
+          scrollable: profileScrollable,
+        );
+        expect(find.text('Workout history'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Share summary & export'),
+          250,
+          scrollable: profileScrollable,
+        );
+        expect(find.text('Share summary & export'), findsOneWidget);
 
         expect(tester.takeException(), isNull);
         await unmountApp(tester);
@@ -119,7 +172,7 @@ void main() {
     );
 
     testWidgets(
-      'Settings persists weight unit and volume counting mode changes',
+      'Settings persists weight unit and set counting mode and shows CC BY 4.0 credit',
       (tester) async {
         await configurePhoneViewport(tester);
         await pumpAppReady(tester);
@@ -131,7 +184,7 @@ void main() {
         expect(initialPrefs!.weightUnit, WeightUnit.kg);
         expect(initialPrefs.volumeCountingMode, VolumeCountingMode.fractional);
 
-        // Open Settings from the Today screen header button.
+        // Open Settings from the Home screen header button.
         await tester.tap(find.byTooltip('Settings'));
         await tester.pumpAndSettle();
         expect(find.text('Measurement units'), findsOneWidget);
@@ -143,16 +196,16 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Scroll to volume counting mode and switch: fractional -> directOnly
-        final directOnlyFinder = find.text('Direct only (1.0)');
+        // Scroll to set counting mode and switch: fractional -> directOnly
+        final mainMusclesFinder = find.text('Main muscles only');
         await tester.scrollUntilVisible(
-          directOnlyFinder,
+          mainMusclesFinder,
           200,
           scrollable: find.byType(Scrollable).first,
         );
-        await tester.ensureVisible(directOnlyFinder);
+        await tester.ensureVisible(mainMusclesFinder);
         await tester.pumpAndSettle();
-        await tester.tap(directOnlyFinder);
+        await tester.tap(mainMusclesFinder);
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)),
         );
@@ -165,13 +218,25 @@ void main() {
         expect(updatedPrefs!.weightUnit, WeightUnit.lb);
         expect(updatedPrefs.volumeCountingMode, VolumeCountingMode.directOnly);
 
+        // Scroll to About & credits and verify CC BY 4.0 attribution.
+        final creditFinder = find.textContaining('BodyParts3D');
+        await tester.scrollUntilVisible(
+          creditFinder,
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(creditFinder);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('BodyParts3D'), findsOneWidget);
+        expect(find.textContaining('human-muscle-rig'), findsOneWidget);
+
         expect(tester.takeException(), isNull);
         await unmountApp(tester);
       },
     );
 
     testWidgets(
-      'logs and finishes a Barbell Row set, awarding XP and updating MuscleVolumeEngine',
+      'logs and finishes a Barbell Row set from Home, awarding XP and updating MuscleVolumeEngine',
       (tester) async {
         await configurePhoneViewport(tester);
         await pumpAppReady(tester);
@@ -182,10 +247,8 @@ void main() {
         );
         expect(initialXp, 0);
 
-        // Navigate to Train tab and start an empty workout.
-        await tester.tap(find.text('Train'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Start empty workout'));
+        // Start a workout directly from Home.
+        await tester.tap(find.text('Start workout'));
         await tester.pump();
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)),
@@ -285,30 +348,28 @@ void main() {
     );
 
     testWidgets(
-      'Phase 3 E2E: Today Health OS -> Health Hub -> log meal -> synced back',
+      'Progress (Body) -> Food & water -> log meal -> synced back to Progress (Body)',
       (tester) async {
         await configurePhoneViewport(tester);
         await pumpAppReady(tester);
 
-        // TodayScreen shows the Health OS summary strip with initial 0g protein.
-        final healthCard = find.byKey(const Key('today_health_os_card'));
-        expect(healthCard, findsOneWidget);
-        expect(
-          find.descendant(of: healthCard, matching: find.text('0g')),
-          findsOneWidget,
+        // Navigate to Progress -> Body.
+        final destinations = find.byType(NavigationDestination);
+        await tester.tap(
+          find.descendant(of: destinations, matching: find.text('Progress')),
         );
-
-        // Navigate from Today -> Health OS hub.
-        await tester.tap(find.text('Open Health OS'));
         await tester.pumpAndSettle();
-        expect(find.text('Health OS'), findsOneWidget);
-        expect(find.text('Daily readiness'), findsOneWidget);
-        expect(find.text('Nutrition & macros'), findsOneWidget);
-        expect(find.text('Body composition'), findsOneWidget);
-        expect(find.text('Cardio & activity'), findsOneWidget);
 
-        // Open Nutrition & macros module.
-        await tester.tap(find.byKey(const Key('health_hub_nutrition_card')));
+        await tester.tap(find.text('Body'));
+        await tester.pumpAndSettle();
+
+        final nutritionRow = find.byKey(const Key('progress_body_nutrition_row'));
+        expect(nutritionRow, findsOneWidget);
+        expect(find.text('Food & water'), findsOneWidget);
+        expect(find.text('Log meals, protein, and water'), findsOneWidget);
+
+        // Open Food & water module.
+        await tester.tap(nutritionRow);
         await tester.pumpAndSettle();
         expect(find.text('Meal log'), findsOneWidget);
 
@@ -324,26 +385,15 @@ void main() {
         // Confirm NutritionScreen reflects the logged meal.
         expect(find.text('Chicken & rice bowl'), findsOneWidget);
 
-        // Navigate back to HealthHubScreen and verify updated calories & protein.
+        // Navigate back to Progress (Body) and verify updated calories & protein.
         await tester.pageBack();
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)),
         );
         await tester.pumpAndSettle();
-        expect(find.text('620'), findsOneWidget);
-        expect(find.text('52g / 170g'), findsOneWidget);
 
-        // Navigate back to TodayScreen and verify Health OS strip updated.
-        await tester.pageBack();
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
-        await tester.pumpAndSettle();
         expect(
-          find.descendant(
-            of: find.byKey(const Key('today_health_os_card')),
-            matching: find.text('52g'),
-          ),
+          find.text('620 kcal eaten, 52g protein'),
           findsOneWidget,
         );
 
@@ -353,13 +403,17 @@ void main() {
     );
 
     testWidgets(
-      'Phase 4 E2E: Mobility -> Profile WeeklyQuests live update -> Share -> Settings CloudSyncSheet',
+      'Phase 4 E2E: Workouts -> Warm-up & stretches -> Profile Weekly goals -> Share -> Settings CloudSyncSheet',
       (tester) async {
         await configurePhoneViewport(tester);
         await pumpAppReady(tester);
 
-        // 1. Train -> Warm-up & mobility -> mark a drill done -> back.
-        await tester.tap(find.text('Train'));
+        final destinations = find.byType(NavigationDestination);
+
+        // 1. Workouts -> Warm-up & stretches -> mark a drill done -> back.
+        await tester.tap(
+          find.descendant(of: destinations, matching: find.text('Workouts')),
+        );
         await tester.pumpAndSettle();
 
         final mobilityCard = find.byKey(const Key('warmup_mobility_card'));
@@ -368,7 +422,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(MobilityScreen), findsOneWidget);
-        expect(find.text('Warm-up & mobility'), findsOneWidget);
+        expect(find.text('Warm-up & stretches'), findsOneWidget);
 
         final markDoneFinder = find.text('Mark done').first;
         await tester.scrollUntilVisible(
@@ -392,8 +446,10 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // 2. Profile -> scroll to WeeklyQuestsCard -> verify '1 / 4 drills' live.
-        await tester.tap(find.text('Profile'));
+        // 2. Profile -> Weekly goals live update ('1 / 4 drills').
+        await tester.tap(
+          find.descendant(of: destinations, matching: find.text('Profile')),
+        );
         await tester.pumpAndSettle();
 
         final profileScrollable = find
@@ -420,16 +476,16 @@ void main() {
           findsOneWidget,
         );
 
-        // Scroll back to top of Profile header and open Share & export.
-        final shareButton = find.byTooltip('Share & export');
+        // Open Share summary & export from Profile.
+        final shareRow = find.text('Share summary & export');
         await tester.scrollUntilVisible(
-          shareButton,
-          -300,
+          shareRow,
+          300,
           scrollable: profileScrollable,
         );
-        await tester.ensureVisible(shareButton);
+        await tester.ensureVisible(shareRow);
         await tester.pumpAndSettle();
-        await tester.tap(shareButton);
+        await tester.tap(shareRow);
         await tester.pumpAndSettle();
 
         expect(find.byType(ShareAndExportScreen), findsOneWidget);
@@ -439,8 +495,10 @@ void main() {
         await tester.pageBack();
         await tester.pumpAndSettle();
 
-        // 3. Today -> Settings -> Cloud sync & data export -> CloudSyncSheet.
-        await tester.tap(find.text('Today'));
+        // 3. Home -> Settings -> Cloud sync & export -> CloudSyncSheet.
+        await tester.tap(
+          find.descendant(of: destinations, matching: find.text('Home')),
+        );
         await tester.pumpAndSettle();
 
         await tester.tap(find.byTooltip('Settings'));
@@ -456,7 +514,7 @@ void main() {
         await tester.ensureVisible(configureSyncBtn);
         await tester.pumpAndSettle();
 
-        expect(find.text('Cloud sync & data export'), findsOneWidget);
+        expect(find.text('Cloud sync & export'), findsOneWidget);
         await tester.tap(configureSyncBtn);
         await tester.pumpAndSettle();
 

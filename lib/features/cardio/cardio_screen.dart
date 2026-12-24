@@ -28,7 +28,7 @@ class CardioScreen extends ConsumerWidget {
       SnackBar(
         content: Text(
           xp > 0
-              ? 'Cardio session saved · +$xp XP'
+              ? 'Cardio session saved, +$xp XP'
               : 'Cardio session saved.',
         ),
       ),
@@ -42,7 +42,7 @@ class CardioScreen extends ConsumerWidget {
       SnackBar(
         content: Text(
           result.stepGoalXpAwarded
-              ? 'Readiness updated · +${ReadinessAndCardioEngine.dailyStepGoalXp} XP step goal!'
+              ? 'Readiness updated, +${ReadinessAndCardioEngine.dailyStepGoalXp} XP step goal!'
               : 'Readiness check-in saved.',
         ),
       ),
@@ -56,7 +56,7 @@ class CardioScreen extends ConsumerWidget {
       SnackBar(
         content: Text(
           awarded
-              ? '+1,000 steps · +${ReadinessAndCardioEngine.dailyStepGoalXp} XP step goal!'
+              ? '+1,000 steps, +${ReadinessAndCardioEngine.dailyStepGoalXp} XP step goal!'
               : 'Added 1,000 steps to today.',
         ),
       ),
@@ -74,9 +74,9 @@ class CardioScreen extends ConsumerWidget {
         ref.watch(userPreferencesProvider).valueOrNull ?? UserPreferences.defaults;
 
     return Scaffold(
-      backgroundColor: AppColors.oledBackground,
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        title: const Text('Cardio & readiness'),
+        title: const Text('Cardio & sleep'),
         actions: [
           IconButton(
             tooltip: 'Readiness check-in',
@@ -192,7 +192,7 @@ class _DailyReadinessHeroCard extends StatelessWidget {
         : '$todaySteps';
 
     return ObsidianCard(
-      useHeroGradient: true,
+      useHeroGradient: false,
       borderColor: accent.withValues(alpha: 0.35),
       padding: const EdgeInsets.all(18),
       child: Column(
@@ -208,7 +208,7 @@ class _DailyReadinessHeroCard extends StatelessWidget {
                   runSpacing: 4,
                   children: [
                     const Text(
-                      'Daily readiness',
+                      'Daily check-in',
                       style: AppTypography.labelLarge,
                     ),
                     Container(
@@ -767,7 +767,7 @@ class _CardioSessionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final zoneColor = _zoneColor(session.zone);
-    final dateLabel = DateFormat('MMM d · HH:mm').format(session.startedAt.toLocal());
+    final dateLabel = DateFormat('MMM d, HH:mm').format(session.startedAt.toLocal());
     final durationLabel = UnitConverter.formatDuration(
       Duration(seconds: session.durationSeconds),
     );

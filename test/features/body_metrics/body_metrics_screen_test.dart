@@ -81,8 +81,8 @@ void main() {
       await tester.pumpWidget(wrapScreen(bundle: bundle));
       await flushDrift(tester);
 
-      expect(find.text('Body composition'), findsOneWidget);
-      expect(find.text('7-day EMA trend weight'), findsOneWidget);
+      expect(find.text('Body weight'), findsOneWidget);
+      expect(find.text('7-day weight trend'), findsOneWidget);
       expect(find.text('No weigh-ins in the last 30d'), findsOneWidget);
       expect(find.text('Log weigh-in'), findsOneWidget);
 
