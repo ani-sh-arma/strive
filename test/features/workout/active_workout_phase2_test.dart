@@ -102,7 +102,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Overload recommendation chip shows +2.5 kg target (82.5 kg x 8).
-        expect(find.textContaining('Target: 82.5 kg'), findsOneWidget);
+        expect(find.textContaining('82.5 kg'), findsOneWidget);
 
         // Update set 1 & set 2 to beat prior weight/volume/e1RM (90 kg x 12).
         await tester.runAsync(() async {
@@ -114,9 +114,9 @@ void main() {
         });
         await tester.pumpAndSettle();
 
-        // Live PR badge & snackbar appear.
-        expect(find.text('Weight PR'), findsOneWidget);
-        expect(find.textContaining('New PR'), findsOneWidget);
+        // Live personal best badge & snackbar appear.
+        expect(find.textContaining('Weight best'), findsWidgets);
+        expect(find.textContaining('New best'), findsOneWidget);
 
         // Second heavier set in same session must NOT double-award weight PR XP.
         await tester.runAsync(() async {
@@ -161,7 +161,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Tap plate calculator icon button.
-        await tester.tap(find.byTooltip('Plate calculator'));
+        await tester.tap(find.byTooltip('Plates'));
         await tester.pumpAndSettle();
 
         expect(find.text('Plate calculator'), findsOneWidget);

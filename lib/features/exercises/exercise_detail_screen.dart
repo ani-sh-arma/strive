@@ -17,8 +17,9 @@ import '../../core/domain/entities/strength_analytics_entities.dart';
 import '../../core/widgets/athletic_widgets.dart';
 import '../gamification/analytics_providers.dart';
 
-/// Detail view for a single exercise featuring an Epley e1RM `LineChart`,
-/// top-set session history, anatomy muscle weight breakdown, and quick-log CTA.
+/// Detail view for a single exercise featuring an estimated 1-rep max
+/// `LineChart`, muscles worked breakdown, form tips, session history, and a
+/// quick-start CTA.
 class ExerciseDetailScreen extends ConsumerWidget {
   const ExerciseDetailScreen({
     super.key,
@@ -30,8 +31,8 @@ class ExerciseDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final exercises = ref.watch(exercisesProvider).valueOrNull ?? const [];
-    final prefs =
-        ref.watch(userPreferencesProvider).valueOrNull ?? UserPreferences.defaults;
+    final prefs = ref.watch(userPreferencesProvider).valueOrNull ??
+        UserPreferences.defaults;
     final progress = ref.watch(exerciseProgressProvider(exerciseId));
 
     Exercise? exercise;
@@ -44,8 +45,11 @@ class ExerciseDetailScreen extends ConsumerWidget {
 
     if (exercise == null) {
       return Scaffold(
-        backgroundColor: AppColors.oledBackground,
-        appBar: AppBar(title: const Text('Exercise')),
+        backgroundColor: AppColors.canvas,
+        appBar: AppBar(
+          backgroundColor: AppColors.canvas,
+          title: const Text('Exercise'),
+        ),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -55,7 +59,7 @@ class ExerciseDetailScreen extends ConsumerWidget {
                 children: [
                   const Icon(
                     Icons.fitness_center_outlined,
-                    color: AppColors.textMuted,
+                    color: AppColors.inkMuted,
                     size: 32,
                   ),
                   const SizedBox(height: 12),
@@ -67,7 +71,9 @@ class ExerciseDetailScreen extends ConsumerWidget {
                   Text(
                     'This exercise may have been removed or is still loading.',
                     textAlign: TextAlign.center,
-                    style: AppTypography.bodySmall,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.inkSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -87,8 +93,9 @@ class ExerciseDetailScreen extends ConsumerWidget {
     final reverseProgress = progress.reversed.toList(growable: false);
 
     return Scaffold(
-      backgroundColor: AppColors.oledBackground,
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
+        backgroundColor: AppColors.canvas,
         title: Text(
           resolvedExercise.name,
           maxLines: 1,
@@ -96,7 +103,7 @@ class ExerciseDetailScreen extends ConsumerWidget {
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
           Wrap(
             spacing: 8,
@@ -105,122 +112,126 @@ class ExerciseDetailScreen extends ConsumerWidget {
               MetricPill(
                 label: 'Equipment',
                 value: _equipmentLabel(resolvedExercise.equipment),
-                accentColor: AppColors.accentCyan,
               ),
               MetricPill(
-                label: 'Pattern',
+                label: 'Movement',
                 value: _patternLabel(resolvedExercise.movementPattern),
               ),
               if (resolvedExercise.isUnilateral)
                 const MetricPill(
                   label: 'Load',
-                  value: 'Per arm',
-                  accentColor: AppColors.accentAmber,
+                  value: 'Each side',
                 ),
             ],
           ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: _KpiTile(
-                  label: 'Best e1RM',
-                  value: bestPoint != null && bestPoint.bestE1rmKg > 0
-                      ? UnitConverter.formatWeight(bestPoint.bestE1rmKg, unit)
-                      : '—',
-                  accentColor: bestPoint != null && bestPoint.bestE1rmKg > 0
-                      ? AppColors.accentEmerald
-                      : AppColors.textPrimary,
-                ),
+          const SizedBox(height: 16),
+          const Divider(height: 1, color: AppColors.borderSubtle),
+          StatStrip(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            crossAxisAlignment: CrossAxisAlignment.center,
+            items: [
+              StatStripItem(
+                label: 'Est. 1-rep max',
+                value: bestPoint != null && bestPoint.bestE1rmKg > 0
+                    ? UnitConverter.formatWeight(bestPoint.bestE1rmKg, unit)
+                    : '—',
+                valueColor: bestPoint != null && bestPoint.bestE1rmKg > 0
+                    ? AppColors.sageMint
+                    : AppColors.ink,
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _KpiTile(
-                  label: 'Top set',
-                  value: bestPoint != null && bestPoint.topSetReps > 0
-                      ? '${UnitConverter.formatWeight(bestPoint.topSetWeightKg, unit, includeUnit: false)} × ${bestPoint.topSetReps}'
-                      : '—',
-                ),
+              StatStripItem(
+                label: 'Top set',
+                value: bestPoint != null && bestPoint.topSetReps > 0
+                    ? '${UnitConverter.formatWeight(bestPoint.topSetWeightKg, unit, includeUnit: false)} × ${bestPoint.topSetReps}'
+                    : '—',
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _KpiTile(
-                  label: 'Sessions',
-                  value: '${progress.length}',
-                ),
+              StatStripItem(
+                label: 'Sessions',
+                value: '${progress.length}',
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          SectionHeader(
-            title: 'Estimated 1RM trend',
-            subtitle: 'Epley formula in ${unit.symbol} across working sets',
+          const Divider(height: 1, color: AppColors.borderSubtle),
+          const SizedBox(height: 22),
+          const PlainSectionHeader(title: 'Est. 1-rep max trend'),
+          const SizedBox(height: 2),
+          Text(
+            'Estimated max lift in ${unit.symbol} from your logged sets',
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColors.inkSecondary,
+            ),
           ),
           const SizedBox(height: 10),
           ObsidianCard(
             padding: const EdgeInsets.fromLTRB(12, 16, 16, 12),
-            borderRadius: 18,
-            child: _E1rmChartCardBody(
+            borderRadius: 16,
+            child: _ProgressChartCardBody(
               points: progress,
               weightUnit: unit,
             ),
           ),
-          const SizedBox(height: 20),
-          const SectionHeader(
-            title: 'Anatomy weight breakdown',
-            subtitle: 'Fractional hypertrophy credit per working set',
-          ),
+          const SizedBox(height: 24),
+          const PlainSectionHeader(title: 'Muscles worked'),
           const SizedBox(height: 10),
           ObsidianCard(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             borderRadius: 16,
-            child: _AnatomyBreakdown(weights: resolvedExercise.muscleWeights),
+            child: _MusclesWorkedBreakdown(
+              weights: resolvedExercise.muscleWeights,
+            ),
           ),
           if (resolvedExercise.instructions.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            const SectionHeader(title: 'Form cues'),
+            const SizedBox(height: 24),
+            const PlainSectionHeader(title: 'Form tips'),
             const SizedBox(height: 10),
             ObsidianCard(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               borderRadius: 16,
               child: Text(
                 resolvedExercise.instructions,
-                style: AppTypography.bodyMedium,
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColors.ink,
+                ),
               ),
             ),
           ],
-          const SizedBox(height: 20),
-          SectionHeader(
-            title: 'Top-set history',
-            subtitle: reverseProgress.isEmpty
-                ? 'No completed sets logged yet'
-                : '${reverseProgress.length} logged ${reverseProgress.length == 1 ? 'session' : 'sessions'}',
-          ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 24),
+          const PlainSectionHeader(title: 'Past sessions'),
+          const SizedBox(height: 6),
           if (reverseProgress.isEmpty)
             ObsidianCard(
               padding: const EdgeInsets.all(16),
               borderRadius: 16,
               child: Text(
-                'Log a completed working set for ${resolvedExercise.name} to track your top sets and session volume.',
-                style: AppTypography.bodySmall,
+                'Log a set of ${resolvedExercise.name} to see your session history here.',
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.inkSecondary,
+                ),
               ),
             )
           else
-            ...reverseProgress.map(
-              (point) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _HistoryRow(
-                  point: point,
-                  weightUnit: unit,
+            DecoratedBox(
+              decoration: const BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: AppColors.borderSubtle, width: 1),
                 ),
+              ),
+              child: Column(
+                children: [
+                  for (var i = 0; i < reverseProgress.length; i++)
+                    _HistoryRow(
+                      point: reverseProgress[i],
+                      weightUnit: unit,
+                      showDivider: i < reverseProgress.length - 1,
+                    ),
+                ],
               ),
             ),
         ],
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
-          color: AppColors.surfaceBase,
+          color: AppColors.canvas,
           border: Border(
             top: BorderSide(color: AppColors.borderSubtle, width: 1),
           ),
@@ -228,9 +239,9 @@ class ExerciseDetailScreen extends ConsumerWidget {
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
             child: GradientAccentButton(
-              label: 'Quick log this exercise',
+              label: 'Start with this exercise',
               icon: Icons.play_arrow_rounded,
               onPressed: () async {
                 await ref
@@ -255,71 +266,28 @@ class ExerciseDetailScreen extends ConsumerWidget {
         EquipmentType.bodyweight => 'Bodyweight',
         EquipmentType.kettlebell => 'Kettlebell',
         EquipmentType.band => 'Band',
-        EquipmentType.ezBar => 'EZ Bar',
-        EquipmentType.smithMachine => 'Smith',
+        EquipmentType.ezBar => 'EZ bar',
+        EquipmentType.smithMachine => 'Smith machine',
         EquipmentType.other => 'Other',
       };
 
   static String _patternLabel(MovementPattern p) => switch (p) {
-        MovementPattern.horizontalPush => 'Horiz. Push',
-        MovementPattern.horizontalPull => 'Horiz. Pull',
-        MovementPattern.verticalPush => 'Vert. Push',
-        MovementPattern.verticalPull => 'Vert. Pull',
-        MovementPattern.hinge => 'Hinge',
+        MovementPattern.horizontalPush => 'Push (flat)',
+        MovementPattern.horizontalPull => 'Row',
+        MovementPattern.verticalPush => 'Press (overhead)',
+        MovementPattern.verticalPull => 'Pulldown / pull-up',
+        MovementPattern.hinge => 'Hip hinge',
         MovementPattern.squat => 'Squat',
         MovementPattern.lunge => 'Lunge',
         MovementPattern.carry => 'Carry',
-        MovementPattern.isolation => 'Isolation',
+        MovementPattern.isolation => 'Single-joint',
         MovementPattern.core => 'Core',
-        MovementPattern.calfRaise => 'Calf Raise',
+        MovementPattern.calfRaise => 'Calf raise',
       };
 }
 
-class _KpiTile extends StatelessWidget {
-  const _KpiTile({
-    required this.label,
-    required this.value,
-    this.accentColor = AppColors.textPrimary,
-  });
-
-  final String label;
-  final String value;
-  final Color accentColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return ObsidianCard(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      borderRadius: 14,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.metricMedium(color: accentColor)
-                .copyWith(fontSize: 16),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.labelSmall.copyWith(
-              fontSize: 10,
-              letterSpacing: 0.1,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _E1rmChartCardBody extends StatelessWidget {
-  const _E1rmChartCardBody({
+class _ProgressChartCardBody extends StatelessWidget {
+  const _ProgressChartCardBody({
     required this.points,
     required this.weightUnit,
   });
@@ -334,19 +302,21 @@ class _E1rmChartCardBody extends StatelessWidget {
 
     if (weightedPoints.isEmpty) {
       return Container(
-        height: 150,
+        height: 148,
         width: double.infinity,
         decoration: BoxDecoration(
-          color: AppColors.surfaceElevated,
-          borderRadius: BorderRadius.circular(14),
+          color: AppColors.surfaceRaised,
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppColors.borderSubtle),
         ),
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Text(
-          'Log a completed working set with load to unlock your e1RM curve.',
+          'Log a set with weight to see your progress chart.',
           textAlign: TextAlign.center,
-          style: AppTypography.bodySmall,
+          style: AppTypography.bodySmall.copyWith(
+            color: AppColors.inkSecondary,
+          ),
         ),
       );
     }
@@ -368,9 +338,8 @@ class _E1rmChartCardBody extends StatelessWidget {
       growable: false,
     );
 
-    final xStep = weightedPoints.length > 6
-        ? (weightedPoints.length / 4).ceil()
-        : 1;
+    final xStep =
+        weightedPoints.length > 6 ? (weightedPoints.length / 4).ceil() : 1;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -398,7 +367,7 @@ class _E1rmChartCardBody extends StatelessWidget {
               lineTouchData: LineTouchData(
                 handleBuiltInTouches: true,
                 touchTooltipData: LineTouchTooltipData(
-                  getTooltipColor: (_) => AppColors.surfaceHighest,
+                  getTooltipColor: (_) => AppColors.surfaceControl,
                   tooltipRoundedRadius: 10,
                   tooltipBorder:
                       const BorderSide(color: AppColors.borderStrong),
@@ -408,16 +377,16 @@ class _E1rmChartCardBody extends StatelessWidget {
                           spot.x.round().clamp(0, weightedPoints.length - 1);
                       final point = weightedPoints[idx];
                       final dateStr = DateFormat('MMM d').format(point.date);
-                      final e1rmStr = UnitConverter.formatWeight(
+                      final maxStr = UnitConverter.formatWeight(
                         point.bestE1rmKg,
                         weightUnit,
                       );
                       final topSetStr =
                           '${UnitConverter.formatWeight(point.topSetWeightKg, weightUnit, includeUnit: false)} × ${point.topSetReps}';
                       return LineTooltipItem(
-                        '$dateStr\ne1RM $e1rmStr ($topSetStr)',
+                        '$dateStr\nEst. 1-rep max $maxStr ($topSetStr)',
                         AppTypography.metricSmall(
-                          color: AppColors.accentEmerald,
+                          color: AppColors.ink,
                         ).copyWith(fontSize: 11),
                       );
                     }).toList();
@@ -441,8 +410,8 @@ class _E1rmChartCardBody extends StatelessWidget {
                       child: Text(
                         value.round().toString(),
                         style: AppTypography.metricSmall(
-                          color: AppColors.textMuted,
-                        ).copyWith(fontSize: 9.5),
+                          color: AppColors.inkMuted,
+                        ).copyWith(fontSize: 10),
                       ),
                     ),
                   ),
@@ -460,7 +429,8 @@ class _E1rmChartCardBody extends StatelessWidget {
                       if (idx < 0 || idx >= weightedPoints.length) {
                         return const SizedBox.shrink();
                       }
-                      if (idx % xStep != 0 && idx != weightedPoints.length - 1) {
+                      if (idx % xStep != 0 &&
+                          idx != weightedPoints.length - 1) {
                         return const SizedBox.shrink();
                       }
                       return SideTitleWidget(
@@ -469,8 +439,8 @@ class _E1rmChartCardBody extends StatelessWidget {
                         child: Text(
                           DateFormat('M/d').format(weightedPoints[idx].date),
                           style: AppTypography.metricSmall(
-                            color: AppColors.textMuted,
-                          ).copyWith(fontSize: 9.5),
+                            color: AppColors.inkMuted,
+                          ).copyWith(fontSize: 10),
                         ),
                       );
                     },
@@ -483,7 +453,7 @@ class _E1rmChartCardBody extends StatelessWidget {
                   isCurved: weightedPoints.length > 2,
                   curveSmoothness: 0.25,
                   preventCurveOverShooting: true,
-                  color: AppColors.accentEmerald,
+                  color: AppColors.sageMint,
                   barWidth: 2.5,
                   isStrokeCapRound: true,
                   dotData: FlDotData(
@@ -491,14 +461,14 @@ class _E1rmChartCardBody extends StatelessWidget {
                     getDotPainter: (spot, percent, barData, index) =>
                         FlDotCirclePainter(
                       radius: index == weightedPoints.length - 1 ? 4.2 : 3.0,
-                      color: AppColors.accentEmerald,
+                      color: AppColors.sageMint,
                       strokeWidth: 1.5,
-                      strokeColor: AppColors.surfaceBase,
+                      strokeColor: AppColors.surface,
                     ),
                   ),
                   belowBarData: BarAreaData(
                     show: weightedPoints.length > 1,
-                    color: AppColors.accentEmerald.withValues(alpha: 0.12),
+                    color: AppColors.sageMint.withValues(alpha: 0.1),
                   ),
                 ),
               ],
@@ -508,8 +478,10 @@ class _E1rmChartCardBody extends StatelessWidget {
         if (weightedPoints.length == 1) ...[
           const SizedBox(height: 6),
           Text(
-            'Log 2+ sessions to chart your progression trend.',
-            style: AppTypography.bodySmall,
+            'Log 2 or more sessions to see your trend line.',
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColors.inkSecondary,
+            ),
           ),
         ],
       ],
@@ -517,8 +489,8 @@ class _E1rmChartCardBody extends StatelessWidget {
   }
 }
 
-class _AnatomyBreakdown extends StatelessWidget {
-  const _AnatomyBreakdown({required this.weights});
+class _MusclesWorkedBreakdown extends StatelessWidget {
+  const _MusclesWorkedBreakdown({required this.weights});
 
   final List<ExerciseMuscleWeight> weights;
 
@@ -532,8 +504,8 @@ class _AnatomyBreakdown extends StatelessWidget {
 
     if (sorted.isEmpty) {
       return Text(
-        'No muscle weight mappings configured.',
-        style: AppTypography.bodySmall,
+        'No muscles assigned yet.',
+        style: AppTypography.bodySmall.copyWith(color: AppColors.inkSecondary),
       );
     }
 
@@ -541,14 +513,13 @@ class _AnatomyBreakdown extends StatelessWidget {
       children: List.generate(sorted.length, (i) {
         final mw = sorted[i];
         final isPrimary = mw.role == MuscleRole.primary;
-        final accent = isPrimary
-            ? AppColors.accentEmerald
-            : AppColors.accentCyan;
+        final accent = isPrimary ? AppColors.sageMint : AppColors.focusBlue;
         final name =
             AnatomyIds.subMuscleDisplayNames[mw.subMuscleId] ?? mw.subMuscleId;
+        final shareLabel = isPrimary ? 'Main' : 'Helper';
 
         return Padding(
-          padding: EdgeInsets.only(bottom: i == sorted.length - 1 ? 0 : 10),
+          padding: EdgeInsets.only(bottom: i == sorted.length - 1 ? 0 : 12),
           child: Row(
             children: [
               Expanded(
@@ -560,11 +531,14 @@ class _AnatomyBreakdown extends StatelessWidget {
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.titleSmall.copyWith(fontSize: 13),
+                      style: AppTypography.titleSmall,
                     ),
                     Text(
-                      isPrimary ? 'Primary mover' : 'Secondary synergist',
-                      style: AppTypography.bodySmall.copyWith(fontSize: 11),
+                      isPrimary ? 'Main muscle' : 'Helper muscle',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.inkSecondary,
+                        fontSize: 11.5,
+                      ),
                     ),
                   ],
                 ),
@@ -579,7 +553,7 @@ class _AnatomyBreakdown extends StatelessWidget {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        const ColoredBox(color: AppColors.surfaceHighest),
+                        const ColoredBox(color: AppColors.surfaceControl),
                         FractionallySizedBox(
                           alignment: Alignment.centerLeft,
                           widthFactor: mw.weightFactor.clamp(0.0, 1.0),
@@ -592,11 +566,13 @@ class _AnatomyBreakdown extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               SizedBox(
-                width: 36,
+                width: 48,
                 child: Text(
-                  '${mw.weightFactor.toStringAsFixed(1)}×',
+                  shareLabel,
                   textAlign: TextAlign.right,
-                  style: AppTypography.metricSmall(color: accent),
+                  style: AppTypography.labelSmall.copyWith(
+                    color: isPrimary ? AppColors.sageMint : AppColors.inkMuted,
+                  ),
                 ),
               ),
             ],
@@ -611,88 +587,103 @@ class _HistoryRow extends StatelessWidget {
   const _HistoryRow({
     required this.point,
     required this.weightUnit,
+    required this.showDivider,
   });
 
   final ExerciseProgressPoint point;
   final WeightUnit weightUnit;
+  final bool showDivider;
 
   @override
   Widget build(BuildContext context) {
     final dateStr = DateFormat('EEE, MMM d, yyyy').format(point.date);
     final weightStr =
         UnitConverter.formatWeight(point.topSetWeightKg, weightUnit);
-    final e1rmStr = point.bestE1rmKg > 0
+    final maxStr = point.bestE1rmKg > 0
         ? UnitConverter.formatWeight(point.bestE1rmKg, weightUnit)
         : '—';
     final volumeStr =
         UnitConverter.formatVolume(point.totalVolumeKg, weightUnit);
 
-    return ObsidianCard(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      borderRadius: 14,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: showDivider
+            ? const Border(
+                bottom: BorderSide(color: AppColors.borderSubtle, width: 1),
+              )
+            : null,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    point.sessionName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.titleSmall,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    dateStr,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.inkSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        '$weightStr × ${point.topSetReps}${point.isPerArm ? ' each side' : ''}',
+                        style: AppTypography.metricSmall(
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      if (point.topSetRpe != null)
+                        RpeBadge(rpe: point.topSetRpe!, compact: true),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  point.sessionName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.titleSmall,
+                  maxStr,
+                  style: AppTypography.metricMedium(
+                    color: point.bestE1rmKg > 0
+                        ? AppColors.sageMint
+                        : AppColors.inkMuted,
+                  ).copyWith(fontSize: 15),
                 ),
-                const SizedBox(height: 2),
-                Text(dateStr, style: AppTypography.bodySmall),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      '$weightStr × ${point.topSetReps}${point.isPerArm ? '/arm' : ''}',
-                      style: AppTypography.metricSmall(
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    if (point.topSetRpe != null)
-                      RpeBadge(rpe: point.topSetRpe!, compact: true),
-                  ],
+                Text(
+                  'Est. 1-rep max',
+                  style: AppTypography.labelSmall.copyWith(
+                    fontSize: 10,
+                    color: AppColors.inkSecondary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${point.workingSetCount} sets, $volumeStr',
+                  style: AppTypography.metricSmall(
+                    color: AppColors.inkSecondary,
+                  ).copyWith(fontSize: 10.5),
                 ),
               ],
             ),
-          ),
-          const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                e1rmStr,
-                style: AppTypography.metricMedium(
-                  color: point.bestE1rmKg > 0
-                      ? AppColors.accentEmerald
-                      : AppColors.textMuted,
-                ).copyWith(fontSize: 15),
-              ),
-              Text(
-                'e1RM',
-                style: AppTypography.labelSmall.copyWith(
-                  fontSize: 9.5,
-                  letterSpacing: 0.1,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '${point.workingSetCount} sets • $volumeStr',
-                style: AppTypography.metricSmall(
-                  color: AppColors.textSecondary,
-                ).copyWith(fontSize: 10.5),
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

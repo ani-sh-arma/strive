@@ -87,12 +87,14 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
         : const <String>[];
 
     return Scaffold(
-      backgroundColor: AppColors.oledBackground,
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        title: const Text('Exercise library'),
+        backgroundColor: AppColors.canvas,
+        title: const Text('Exercises'),
         actions: [
           TextButton.icon(
             onPressed: () => _showCustomExerciseDialog(context),
+            style: TextButton.styleFrom(foregroundColor: AppColors.ink),
             icon: const Icon(Icons.add_rounded, size: 18),
             label: const Text('Custom'),
           ),
@@ -101,17 +103,17 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
             child: Column(
               children: [
                 TextField(
                   controller: _searchCtrl,
                   onChanged: (v) => setState(() => _query = v),
                   decoration: InputDecoration(
-                    hintText: 'Search 11 groups, 28 heads, or movement…',
+                    hintText: 'Search exercises, muscles, or equipment',
                     prefixIcon: const Icon(
                       Icons.search_rounded,
-                      color: AppColors.textMuted,
+                      color: AppColors.inkMuted,
                     ),
                     suffixIcon: _query.isNotEmpty
                         ? IconButton(
@@ -126,7 +128,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                 ),
                 const SizedBox(height: 10),
                 SizedBox(
-                  height: 34,
+                  height: 36,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: AnatomyIds.allGroups.length + 1,
@@ -171,13 +173,12 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                             AnatomyIds.subMuscleDisplayNames[id] ?? id,
                             style: AppTypography.labelSmall.copyWith(
                               color: active
-                                  ? AppColors.accentCyan
-                                  : AppColors.textSecondary,
+                                  ? AppColors.ink
+                                  : AppColors.inkSecondary,
                             ),
                           ),
                           selected: active,
-                          selectedColor:
-                              AppColors.accentCyan.withValues(alpha: 0.14),
+                          selectedColor: AppColors.surfaceControl,
                           onSelected: (_) => setState(() {
                             _subMuscleId = active ? null : id;
                           }),
@@ -201,11 +202,12 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                           _equipmentLabel(eq),
                           style: AppTypography.labelSmall.copyWith(
                             color: active
-                                ? AppColors.accentEmerald
-                                : AppColors.textMuted,
+                                ? AppColors.ink
+                                : AppColors.inkMuted,
                           ),
                         ),
                         selected: active,
+                        selectedColor: AppColors.surfaceControl,
                         onSelected: (_) => setState(() {
                           _equipment = active ? null : eq;
                         }),
@@ -216,7 +218,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
               ],
             ),
           ),
-          const Divider(height: 1),
+          const Divider(height: 1, color: AppColors.borderSubtle),
           Expanded(
             child: filtered.isEmpty
                 ? Center(
@@ -225,97 +227,30 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                       style: AppTypography.bodyMedium,
                     ),
                   )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(16),
+                : ListView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
                     itemCount: filtered.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, idx) {
                       final ex = filtered[idx];
-                      final primaries = ex.primaryWeights
-                          .map((w) =>
-                              AnatomyIds.subMuscleDisplayNames[w.subMuscleId] ??
-                              w.subMuscleId)
+                      final primaryMuscle = ex.primaryWeights
+                          .map(
+                            (w) =>
+                                AnatomyIds
+                                    .subMuscleDisplayNames[w.subMuscleId] ??
+                                w.subMuscleId,
+                          )
                           .take(2)
                           .join(', ');
-                      final secondaries = ex.secondaryWeights.length;
-                      return ObsidianCard(
-                        padding: const EdgeInsets.all(14),
-                        borderRadius: 14,
+                      final eqLabel = _equipmentLabel(ex.equipment);
+                      return FlatActionRow(
+                        title: ex.name,
+                        subtitle: primaryMuscle.isNotEmpty
+                            ? '$primaryMuscle, $eqLabel'
+                            : eqLabel,
+                        trailingText: ex.isCustom ? 'Custom' : null,
+                        showChevron: true,
+                        showDivider: idx < filtered.length - 1,
                         onTap: () => context.push('/exercises/${ex.id}'),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          ex.name,
-                                          style: AppTypography.titleSmall,
-                                        ),
-                                      ),
-                                      if (ex.isCustom) ...[
-                                        const SizedBox(width: 6),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 6,
-                                            vertical: 2,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: AppColors.accentViolet
-                                                .withValues(alpha: 0.16),
-                                            borderRadius:
-                                                BorderRadius.circular(6),
-                                          ),
-                                          child: Text(
-                                            'Custom',
-                                            style: AppTypography.labelSmall
-                                                .copyWith(
-                                              color: AppColors.accentViolet,
-                                              fontSize: 9.5,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    '$primaries${secondaries > 0 ? ' +$secondaries sec' : ''}',
-                                    style: AppTypography.bodySmall,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.surfaceElevated,
-                                borderRadius: BorderRadius.circular(8),
-                                border:
-                                    Border.all(color: AppColors.borderSubtle),
-                              ),
-                              child: Text(
-                                _equipmentLabel(ex.equipment),
-                                style: AppTypography.labelSmall.copyWith(
-                                  fontSize: 10,
-                                  letterSpacing: 0,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            const Icon(
-                              Icons.chevron_right_rounded,
-                              color: AppColors.textMuted,
-                              size: 18,
-                            ),
-                          ],
-                        ),
                       );
                     },
                   ),
@@ -337,7 +272,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     final created = await showModalBottomSheet<Exercise>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceBase,
+      backgroundColor: AppColors.surface,
       builder: (context) => StatefulBuilder(
         builder: (context, setModalState) {
           return Padding(
@@ -361,16 +296,16 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                     controller: nameCtrl,
                     decoration: const InputDecoration(
                       labelText: 'Exercise name',
-                      hintText: 'e.g., Cable Rear Delt Fly',
+                      hintText: 'e.g., Cable rear delt fly',
                     ),
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     initialValue: primarySubId,
                     decoration: const InputDecoration(
-                      labelText: 'Primary sub-muscle (1.0×)',
+                      labelText: 'Main muscle',
                     ),
-                    dropdownColor: AppColors.surfaceElevated,
+                    dropdownColor: AppColors.surfaceRaised,
                     items: AnatomyIds.allSubMuscles
                         .map(
                           (id) => DropdownMenuItem(
@@ -389,9 +324,9 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                   DropdownButtonFormField<String?>(
                     initialValue: secondarySubId,
                     decoration: const InputDecoration(
-                      labelText: 'Secondary sub-muscle (0.5×, optional)',
+                      labelText: 'Secondary muscle (optional)',
                     ),
-                    dropdownColor: AppColors.surfaceElevated,
+                    dropdownColor: AppColors.surfaceRaised,
                     items: [
                       const DropdownMenuItem<String?>(
                         value: null,
@@ -416,14 +351,19 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                       Expanded(
                         child: DropdownButtonFormField<EquipmentType>(
                           initialValue: equipment,
+                          isExpanded: true,
                           decoration:
                               const InputDecoration(labelText: 'Equipment'),
-                          dropdownColor: AppColors.surfaceElevated,
+                          dropdownColor: AppColors.surfaceRaised,
                           items: EquipmentType.values
                               .map(
                                 (eq) => DropdownMenuItem(
                                   value: eq,
-                                  child: Text(_equipmentLabel(eq)),
+                                  child: Text(
+                                    _equipmentLabel(eq),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                               )
                               .toList(),
@@ -436,14 +376,19 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                       Expanded(
                         child: DropdownButtonFormField<MovementPattern>(
                           initialValue: pattern,
+                          isExpanded: true,
                           decoration:
-                              const InputDecoration(labelText: 'Pattern'),
-                          dropdownColor: AppColors.surfaceElevated,
+                              const InputDecoration(labelText: 'Movement'),
+                          dropdownColor: AppColors.surfaceRaised,
                           items: MovementPattern.values
                               .map(
                                 (p) => DropdownMenuItem(
                                   value: p,
-                                  child: Text(_patternLabel(p)),
+                                  child: Text(
+                                    _patternLabel(p),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                               )
                               .toList(),
@@ -457,7 +402,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                   const SizedBox(height: 8),
                   SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Unilateral / per-arm load'),
+                    title: const Text('One arm or leg at a time'),
                     value: isUnilateral,
                     onChanged: (v) => setModalState(() => isUnilateral = v),
                   ),
@@ -465,12 +410,12 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                     controller: cuesCtrl,
                     maxLines: 2,
                     decoration: const InputDecoration(
-                      labelText: 'Form cues (optional)',
+                      labelText: 'Form tips (optional)',
                     ),
                   ),
                   const SizedBox(height: 16),
                   GradientAccentButton(
-                    label: 'Save custom exercise',
+                    label: 'Save exercise',
                     onPressed: () {
                       final name = nameCtrl.text.trim();
                       if (name.isEmpty) return;
@@ -513,7 +458,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
       await ref.read(anatomyRepositoryProvider).upsertCustomExercise(created);
       if (mounted) {
         ScaffoldMessenger.of(this.context).showSnackBar(
-          SnackBar(content: Text('Added "${created.name}" to library.')),
+          SnackBar(content: Text('Added "${created.name}" to exercises.')),
         );
       }
     }
@@ -527,22 +472,22 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
         EquipmentType.bodyweight => 'Bodyweight',
         EquipmentType.kettlebell => 'Kettlebell',
         EquipmentType.band => 'Band',
-        EquipmentType.ezBar => 'EZ Bar',
-        EquipmentType.smithMachine => 'Smith',
+        EquipmentType.ezBar => 'EZ bar',
+        EquipmentType.smithMachine => 'Smith machine',
         EquipmentType.other => 'Other',
       };
 
   static String _patternLabel(MovementPattern p) => switch (p) {
-        MovementPattern.horizontalPush => 'Horiz. Push',
-        MovementPattern.horizontalPull => 'Horiz. Pull',
-        MovementPattern.verticalPush => 'Vert. Push',
-        MovementPattern.verticalPull => 'Vert. Pull',
-        MovementPattern.hinge => 'Hinge',
+        MovementPattern.horizontalPush => 'Push (flat)',
+        MovementPattern.horizontalPull => 'Row',
+        MovementPattern.verticalPush => 'Press (overhead)',
+        MovementPattern.verticalPull => 'Pulldown / pull-up',
+        MovementPattern.hinge => 'Hip hinge',
         MovementPattern.squat => 'Squat',
         MovementPattern.lunge => 'Lunge',
         MovementPattern.carry => 'Carry',
-        MovementPattern.isolation => 'Isolation',
+        MovementPattern.isolation => 'Single-joint',
         MovementPattern.core => 'Core',
-        MovementPattern.calfRaise => 'Calf Raise',
+        MovementPattern.calfRaise => 'Calf raise',
       };
 }

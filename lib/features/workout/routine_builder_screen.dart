@@ -93,27 +93,42 @@ class _RoutineBuilderScreenState extends ConsumerState<RoutineBuilderScreen> {
     );
 
     return Scaffold(
-      backgroundColor: AppColors.oledBackground,
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
+        backgroundColor: AppColors.canvas,
         title: Text(widget.routineId == null ? 'New routine' : 'Edit routine'),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: TextButton(
-              onPressed: _saving ? null : _saveRoutine,
-              child: const Text('Save'),
+            padding: const EdgeInsets.only(right: 12),
+            child: Center(
+              child: FilledButton(
+                onPressed: _saving ? null : _saveRoutine,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primaryCta,
+                  foregroundColor: AppColors.textOnAccent,
+                  minimumSize: const Size(0, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  textStyle: AppTypography.labelMedium.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                child: const Text('Save routine'),
+              ),
             ),
           ),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
         children: [
           TextField(
             controller: _nameController,
             decoration: const InputDecoration(
               labelText: 'Routine name',
-              hintText: 'e.g., Upper A — Hypertrophy',
+              hintText: 'e.g., Upper body A',
             ),
           ),
           const SizedBox(height: 12),
@@ -121,11 +136,11 @@ class _RoutineBuilderScreenState extends ConsumerState<RoutineBuilderScreen> {
             controller: _descController,
             maxLines: 2,
             decoration: const InputDecoration(
-              labelText: 'Notes / focus (optional)',
-              hintText: 'e.g., Emphasize upper chest & rear delts',
+              labelText: 'Notes (optional)',
+              hintText: 'e.g., Focus on chest and upper back',
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 20),
           RoutineBalanceSimulatorCard(
             result: simulation,
             siblingRoutineCount: siblingRoutines.length,
@@ -145,25 +160,45 @@ class _RoutineBuilderScreenState extends ConsumerState<RoutineBuilderScreen> {
                     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
                       SnackBar(
                         content: Text(
-                          'Added ${suggestedFixes.length} ${suggestedFixes.length == 1 ? 'exercise' : 'exercises'} to close zero-set gaps.',
+                          'Added ${suggestedFixes.length} ${suggestedFixes.length == 1 ? 'exercise' : 'exercises'} to fill missed muscles.',
                         ),
                       ),
                     );
                   },
           ),
-          const SizedBox(height: 20),
-          SectionHeader(
-            title: 'Exercises',
-            subtitle: '${_items.length} movements added',
+          const SizedBox(height: 24),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Expanded(
+                child: Text(
+                  'Exercises',
+                  style: AppTypography.titleMedium.copyWith(
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
+              Text(
+                '${_items.length} added',
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.inkSecondary,
+                  fontFeatures: AppTypography.tabularFeatures,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
           if (_items.isEmpty)
             ObsidianCard(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
               child: Center(
                 child: Text(
-                  'Tap "Add exercise" below to build this split.',
-                  style: AppTypography.bodySmall,
+                  'Add an exercise below to start building this routine.',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.inkSecondary,
+                  ),
                 ),
               ),
             )
@@ -172,9 +207,9 @@ class _RoutineBuilderScreenState extends ConsumerState<RoutineBuilderScreen> {
               final item = _items[idx];
               final ex = exerciseMap[item.exerciseId];
               return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.only(bottom: 10),
                 child: ObsidianCard(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.fromLTRB(14, 10, 8, 12),
                   borderRadius: 14,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,51 +229,55 @@ class _RoutineBuilderScreenState extends ConsumerState<RoutineBuilderScreen> {
                                 _reindex();
                               });
                             },
+                            visualDensity: VisualDensity.compact,
                             icon: const Icon(
                               Icons.close_rounded,
                               size: 18,
-                              color: AppColors.textMuted,
+                              color: AppColors.inkMuted,
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          _StepperPill(
-                            label: 'Sets',
-                            value: item.targetSets,
-                            min: 1,
-                            max: 12,
-                            onChanged: (v) => setState(() {
-                              _items[idx] = item.copyWith(targetSets: v);
-                            }),
-                          ),
-                          const SizedBox(width: 8),
-                          _StepperPill(
-                            label: 'Reps',
-                            value: item.targetRepsMin,
-                            min: 1,
-                            max: 30,
-                            onChanged: (v) => setState(() {
-                              _items[idx] = item.copyWith(
-                                targetRepsMin: v,
-                                targetRepsMax: (v + 2).clamp(v, 40),
-                              );
-                            }),
-                          ),
-                          const SizedBox(width: 8),
-                          _StepperPill(
-                            label: 'Rest s',
-                            value: item.restSeconds,
-                            step: 15,
-                            min: 30,
-                            max: 300,
-                            onChanged: (v) => setState(() {
-                              _items[idx] = item.copyWith(restSeconds: v);
-                            }),
-                          ),
-                        ],
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: Row(
+                          children: [
+                            _StepperPill(
+                              label: 'Sets',
+                              value: item.targetSets,
+                              min: 1,
+                              max: 12,
+                              onChanged: (v) => setState(() {
+                                _items[idx] = item.copyWith(targetSets: v);
+                              }),
+                            ),
+                            const SizedBox(width: 8),
+                            _StepperPill(
+                              label: 'Reps',
+                              value: item.targetRepsMin,
+                              min: 1,
+                              max: 30,
+                              onChanged: (v) => setState(() {
+                                _items[idx] = item.copyWith(
+                                  targetRepsMin: v,
+                                  targetRepsMax: (v + 2).clamp(v, 40),
+                                );
+                              }),
+                            ),
+                            const SizedBox(width: 8),
+                            _StepperPill(
+                              label: 'Rest (s)',
+                              value: item.restSeconds,
+                              step: 15,
+                              min: 30,
+                              max: 300,
+                              onChanged: (v) => setState(() {
+                                _items[idx] = item.copyWith(restSeconds: v);
+                              }),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -249,7 +288,7 @@ class _RoutineBuilderScreenState extends ConsumerState<RoutineBuilderScreen> {
           OutlinedButton.icon(
             onPressed: () async {
               final picked = await showExercisePickerSheet(context);
-              if (picked == null) return;
+              if (picked == null || !mounted) return;
               setState(() {
                 _items.add(
                   RoutineExercise(
@@ -263,10 +302,18 @@ class _RoutineBuilderScreenState extends ConsumerState<RoutineBuilderScreen> {
                 );
               });
             },
-            icon: const Icon(Icons.add_rounded, color: AppColors.accentEmerald),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.ink,
+              side: const BorderSide(color: AppColors.borderSubtle),
+              minimumSize: const Size.fromHeight(48),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            icon: const Icon(Icons.add_rounded, size: 19),
             label: const Text('Add exercise'),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 20),
           GradientAccentButton(
             label: 'Save routine',
             isLoading: _saving,
@@ -329,9 +376,9 @@ class _StepperPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         decoration: BoxDecoration(
-          color: AppColors.surfaceElevated,
+          color: AppColors.surfaceRaised,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: AppColors.borderSubtle),
         ),
@@ -339,32 +386,49 @@ class _StepperPill extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             InkWell(
+              borderRadius: BorderRadius.circular(6),
               onTap: value - step >= min ? () => onChanged(value - step) : null,
-              child: const Icon(
-                Icons.remove_rounded,
-                size: 16,
-                color: AppColors.textSecondary,
+              child: const Padding(
+                padding: EdgeInsets.all(2),
+                child: Icon(
+                  Icons.remove_rounded,
+                  size: 16,
+                  color: AppColors.inkSecondary,
+                ),
               ),
             ),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  value.toString(),
-                  style: AppTypography.metricSmall(color: AppColors.textPrimary),
-                ),
-                Text(
-                  label,
-                  style: AppTypography.labelSmall.copyWith(fontSize: 9.5),
-                ),
-              ],
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    value.toString(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.metricSmall(color: AppColors.ink),
+                  ),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.labelSmall.copyWith(
+                      fontSize: 10,
+                      color: AppColors.inkMuted,
+                    ),
+                  ),
+                ],
+              ),
             ),
             InkWell(
+              borderRadius: BorderRadius.circular(6),
               onTap: value + step <= max ? () => onChanged(value + step) : null,
-              child: const Icon(
-                Icons.add_rounded,
-                size: 16,
-                color: AppColors.accentEmerald,
+              child: const Padding(
+                padding: EdgeInsets.all(2),
+                child: Icon(
+                  Icons.add_rounded,
+                  size: 16,
+                  color: AppColors.ink,
+                ),
               ),
             ),
           ],

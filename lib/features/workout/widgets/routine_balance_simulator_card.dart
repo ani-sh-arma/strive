@@ -9,9 +9,8 @@ import '../../../core/domain/entities/analytics_entities.dart';
 import '../../../core/widgets/athletic_widgets.dart';
 
 /// Live preview card inside `RoutineBuilderScreen` showing projected weekly
-/// coverage %, 11-group status bars, zero-set blind spots, structural
-/// imbalance alerts, an optional sibling-routine toggle, and a 1-tap
-/// "Auto-Fix Gaps" action.
+/// coverage %, 11-group status bars, missed muscles, balance notes, an
+/// optional sibling-routine toggle, and a 1-tap action to fill missed muscles.
 class RoutineBalanceSimulatorCard extends StatelessWidget {
   const RoutineBalanceSimulatorCard({
     super.key,
@@ -35,22 +34,21 @@ class RoutineBalanceSimulatorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scoreColor = result.coverageScore >= 85
-        ? AppColors.accentEmerald
+        ? AppColors.sageMint
         : result.coverageScore >= 55
-            ? AppColors.accentCyan
-            : AppColors.accentAmber;
+            ? AppColors.focusBlue
+            : AppColors.ochre;
 
     final zeroIds = result.zeroSetSubMuscleIds;
     final visibleZeroIds = zeroIds.take(6).toList(growable: false);
     final hiddenZeroCount = zeroIds.length - visibleZeroIds.length;
 
     return ObsidianCard(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       borderRadius: 16,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header: title + live coverage score readout
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -59,28 +57,29 @@ class RoutineBalanceSimulatorCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Balance simulator',
+                      'Muscle balance preview',
                       style: AppTypography.titleSmall,
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${result.coveredSubMuscleCount}/${AnatomyIds.allSubMuscles.length} sub-muscles • ${UnitConverter.formatSetCount(result.totalWeeklySets)} sets',
+                      '${result.coveredSubMuscleCount} of ${AnatomyIds.allSubMuscles.length} muscles covered, ${UnitConverter.formatSetCount(result.totalWeeklySets)} weekly sets',
                       style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.inkSecondary,
                         fontFeatures: AppTypography.tabularFeatures,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: scoreColor.withValues(alpha: 0.14),
+                  color: scoreColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: scoreColor.withValues(alpha: 0.42),
+                    color: scoreColor.withValues(alpha: 0.35),
                   ),
                 ),
                 child: Column(
@@ -91,11 +90,10 @@ class RoutineBalanceSimulatorCard extends StatelessWidget {
                       style: AppTypography.metricMedium(color: scoreColor),
                     ),
                     Text(
-                      'Coverage',
+                      'Covered',
                       style: AppTypography.labelSmall.copyWith(
                         color: scoreColor,
-                        fontSize: 9.5,
-                        letterSpacing: 0.2,
+                        fontSize: 10,
                       ),
                     ),
                   ],
@@ -104,29 +102,28 @@ class RoutineBalanceSimulatorCard extends StatelessWidget {
             ],
           ),
 
-          // Optional full-week sibling routine toggle
           if (siblingRoutineCount > 0 && onIncludeSiblingsChanged != null) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: AppColors.surfaceElevated,
+                color: AppColors.surfaceRaised,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: AppColors.borderSubtle),
               ),
               child: Row(
                 children: [
                   const Icon(
-                    Icons.calendar_view_week_rounded,
+                    Icons.calendar_view_week_outlined,
                     size: 16,
-                    color: AppColors.accentCyan,
+                    color: AppColors.inkSecondary,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Include $siblingRoutineCount other saved ${siblingRoutineCount == 1 ? 'routine' : 'routines'}',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: AppColors.inkSecondary,
                       ),
                     ),
                   ),
@@ -134,9 +131,9 @@ class RoutineBalanceSimulatorCard extends StatelessWidget {
                     height: 26,
                     child: Switch.adaptive(
                       value: includeSiblings,
-                      activeThumbColor: AppColors.accentEmerald,
+                      activeThumbColor: AppColors.sageMint,
                       activeTrackColor:
-                          AppColors.accentEmerald.withValues(alpha: 0.35),
+                          AppColors.sageMint.withValues(alpha: 0.35),
                       onChanged: onIncludeSiblingsChanged,
                     ),
                   ),
@@ -145,38 +142,36 @@ class RoutineBalanceSimulatorCard extends StatelessWidget {
             ),
           ],
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
 
-          // 11-group status bars
           Column(
             children: result.muscleGroupStats.map((group) {
               return _GroupStatusBar(group: group);
             }).toList(growable: false),
           ),
 
-          // Zero-set blind spot chips
           if (zeroIds.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Row(
               children: [
                 const Icon(
                   Icons.visibility_off_outlined,
                   size: 14,
-                  color: AppColors.accentAmber,
+                  color: AppColors.ochre,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    '${zeroIds.length} zero-set ${zeroIds.length == 1 ? 'blind spot' : 'blind spots'}',
+                    '${zeroIds.length} missed ${zeroIds.length == 1 ? 'muscle' : 'muscles'}',
                     style: AppTypography.labelMedium.copyWith(
-                      color: AppColors.accentAmber,
+                      color: AppColors.ochre,
                       fontFeatures: AppTypography.tabularFeatures,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Wrap(
               spacing: 6,
               runSpacing: 6,
@@ -184,42 +179,40 @@ class RoutineBalanceSimulatorCard extends StatelessWidget {
                 for (final id in visibleZeroIds)
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
+                      horizontal: 9,
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceElevated,
+                      color: AppColors.surfaceRaised,
                       borderRadius: BorderRadius.circular(999),
                       border: Border.all(
-                        color: AppColors.accentAmber.withValues(alpha: 0.38),
+                        color: AppColors.ochre.withValues(alpha: 0.32),
                       ),
                     ),
                     child: Text(
                       AnatomyIds.subMuscleDisplayNames[id] ?? id,
                       style: AppTypography.labelSmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: AppColors.inkSecondary,
                         fontSize: 10.5,
-                        letterSpacing: 0,
                       ),
                     ),
                   ),
                 if (hiddenZeroCount > 0)
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
+                      horizontal: 9,
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceHighest,
+                      color: AppColors.surfaceControl,
                       borderRadius: BorderRadius.circular(999),
                       border: Border.all(color: AppColors.borderSubtle),
                     ),
                     child: Text(
                       '+$hiddenZeroCount more',
                       style: AppTypography.labelSmall.copyWith(
-                        color: AppColors.textMuted,
+                        color: AppColors.inkMuted,
                         fontSize: 10.5,
-                        letterSpacing: 0,
                         fontFeatures: AppTypography.tabularFeatures,
                       ),
                     ),
@@ -227,15 +220,15 @@ class RoutineBalanceSimulatorCard extends StatelessWidget {
               ],
             ),
           ] else ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               decoration: BoxDecoration(
-                color: AppColors.accentEmerald.withValues(alpha: 0.12),
+                color: AppColors.sageMint.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: AppColors.accentEmerald.withValues(alpha: 0.38),
+                  color: AppColors.sageMint.withValues(alpha: 0.32),
                 ),
               ),
               child: Row(
@@ -243,14 +236,14 @@ class RoutineBalanceSimulatorCard extends StatelessWidget {
                   const Icon(
                     Icons.check_circle_outline_rounded,
                     size: 16,
-                    color: AppColors.accentEmerald,
+                    color: AppColors.sageMint,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Zero blind spots — all 28 sub-muscles covered.',
+                      'All 28 muscles covered.',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.accentEmerald,
+                        color: AppColors.sageMint,
                       ),
                     ),
                   ),
@@ -259,13 +252,12 @@ class RoutineBalanceSimulatorCard extends StatelessWidget {
             ),
           ],
 
-          // Projected imbalance alerts
           if (result.imbalanceAlerts.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Text(
-              'Projected imbalances (${result.imbalanceAlerts.length})',
+              'Balance notes (${result.imbalanceAlerts.length})',
               style: AppTypography.labelMedium.copyWith(
-                color: AppColors.textSecondary,
+                color: AppColors.inkSecondary,
                 fontFeatures: AppTypography.tabularFeatures,
               ),
             ),
@@ -278,18 +270,17 @@ class RoutineBalanceSimulatorCard extends StatelessWidget {
                 ),
           ],
 
-          // 1-tap Auto-Fix Gaps action
           if (zeroIds.isNotEmpty && hasSuggestedFixes && onAutoFixGaps != null)
             ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton.icon(
+              child: FilledButton.icon(
                 key: const Key('auto_fix_gaps_button'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.accentEmerald,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primaryCta,
                   foregroundColor: AppColors.textOnAccent,
-                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  minimumSize: const Size.fromHeight(46),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -298,8 +289,8 @@ class RoutineBalanceSimulatorCard extends StatelessWidget {
                 icon: const Icon(Icons.auto_fix_high_rounded, size: 18),
                 label: Text(
                   suggestedFixCount > 0
-                      ? 'Auto-Fix Gaps (+$suggestedFixCount)'
-                      : 'Auto-Fix Gaps',
+                      ? 'Fill missed muscles (+$suggestedFixCount)'
+                      : 'Fill missed muscles',
                   style: AppTypography.labelLarge.copyWith(
                     color: AppColors.textOnAccent,
                     fontWeight: FontWeight.w700,
@@ -322,9 +313,16 @@ class _GroupStatusBar extends StatelessWidget {
 
   Color get _statusColor => switch (group.status) {
         VolumeStatus.zero => AppColors.zeroSets,
-        VolumeStatus.low => AppColors.lowAmber,
-        VolumeStatus.optimal => AppColors.optimalEmerald,
-        VolumeStatus.high => AppColors.highCoral,
+        VolumeStatus.low => AppColors.ochre,
+        VolumeStatus.optimal => AppColors.sageMint,
+        VolumeStatus.high => AppColors.mutedCoral,
+      };
+
+  String get _statusLabel => switch (group.status) {
+        VolumeStatus.zero => 'None',
+        VolumeStatus.low => 'Light',
+        VolumeStatus.optimal => 'On target',
+        VolumeStatus.high => 'High',
       };
 
   @override
@@ -334,26 +332,25 @@ class _GroupStatusBar extends StatelessWidget {
       (sum, s) => sum + s.targetWeeklySets,
     );
     final denominator = targetSum <= 0 ? 10.0 : targetSum;
-    final fillFraction = (group.effectiveWeeklySets / denominator)
-        .clamp(0.0, 1.0);
+    final fillFraction =
+        (group.effectiveWeeklySets / denominator).clamp(0.0, 1.0);
     final label =
         AnatomyIds.groupDisplayNames[group.muscleGroupId] ?? group.muscleGroupId;
-    final zeroCount = group.zeroSetSubMuscleCount;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 3.5),
       child: Row(
         children: [
           SizedBox(
-            width: 82,
+            width: 80,
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.bodySmall.copyWith(
                 color: group.status == VolumeStatus.zero
-                    ? AppColors.textMuted
-                    : AppColors.textSecondary,
+                    ? AppColors.inkMuted
+                    : AppColors.inkSecondary,
                 fontSize: 11.5,
               ),
             ),
@@ -364,7 +361,7 @@ class _GroupStatusBar extends StatelessWidget {
               borderRadius: BorderRadius.circular(999),
               child: Container(
                 height: 6,
-                color: AppColors.surfaceElevated,
+                color: AppColors.surfaceRaised,
                 alignment: Alignment.centerLeft,
                 child: FractionallySizedBox(
                   widthFactor: group.effectiveWeeklySets > 0
@@ -382,32 +379,33 @@ class _GroupStatusBar extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           SizedBox(
-            width: 44,
+            width: 34,
             child: Text(
-              '${UnitConverter.formatSetCount(group.effectiveWeeklySets)} s',
+              UnitConverter.formatSetCount(group.effectiveWeeklySets),
               textAlign: TextAlign.right,
               style: AppTypography.metricSmall(
                 color: group.status == VolumeStatus.zero
-                    ? AppColors.textMuted
-                    : _statusColor,
+                    ? AppColors.inkMuted
+                    : AppColors.ink,
               ).copyWith(fontSize: 11),
             ),
           ),
-          if (zeroCount > 0) ...[
-            const SizedBox(width: 4),
-            Tooltip(
-              message: '$zeroCount uncovered head${zeroCount == 1 ? '' : 's'}',
-              child: Container(
-                width: 6,
-                height: 6,
-                decoration: const BoxDecoration(
-                  color: AppColors.accentAmber,
-                  shape: BoxShape.circle,
-                ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 56,
+            child: Text(
+              _statusLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.right,
+              style: AppTypography.labelSmall.copyWith(
+                color: group.status == VolumeStatus.zero
+                    ? AppColors.inkMuted
+                    : _statusColor,
+                fontSize: 10.5,
               ),
             ),
-          ] else
-            const SizedBox(width: 10),
+          ),
         ],
       ),
     );
@@ -420,30 +418,30 @@ class _ImbalanceRow extends StatelessWidget {
   final ImbalanceAlert alert;
 
   Color get _severityColor => switch (alert.severity) {
-        ImbalanceSeverity.high => AppColors.accentCoral,
-        ImbalanceSeverity.moderate => AppColors.accentAmber,
-        ImbalanceSeverity.mild => AppColors.accentCyan,
+        ImbalanceSeverity.high => AppColors.mutedCoral,
+        ImbalanceSeverity.moderate => AppColors.ochre,
+        ImbalanceSeverity.mild => AppColors.focusBlue,
       };
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
+        color: AppColors.surfaceRaised,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: _severityColor.withValues(alpha: 0.35),
+          color: _severityColor.withValues(alpha: 0.3),
         ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.only(top: 5),
             child: Container(
-              width: 7,
-              height: 7,
+              width: 6,
+              height: 6,
               decoration: BoxDecoration(
                 color: _severityColor,
                 shape: BoxShape.circle,
@@ -465,6 +463,7 @@ class _ImbalanceRow extends StatelessWidget {
                 Text(
                   alert.description,
                   style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.inkSecondary,
                     fontFeatures: AppTypography.tabularFeatures,
                   ),
                 ),

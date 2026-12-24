@@ -70,14 +70,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Barbell Bench Press'), findsOneWidget);
-      expect(find.text('Estimated 1RM trend'), findsOneWidget);
+      expect(find.text('Est. 1-rep max trend'), findsOneWidget);
       expect(
-        find.text('Log a completed working set with load to unlock your e1RM curve.'),
+        find.text('Log a set with weight to see your progress chart.'),
         findsOneWidget,
       );
-      expect(find.text('Anatomy weight breakdown'), findsOneWidget);
+      expect(find.text('Muscles worked'), findsOneWidget);
       expect(find.text('Mid Chest'), findsOneWidget);
-      expect(find.text('Quick log this exercise'), findsOneWidget);
+      expect(find.text('Start with this exercise'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -136,7 +136,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Epley formula in lb across working sets'), findsOneWidget);
+      expect(
+        find.text('Estimated max lift in lb from your logged sets'),
+        findsOneWidget,
+      );
       expect(find.text('2'), findsOneWidget); // Sessions count KPI
 
       await tester.scrollUntilVisible(

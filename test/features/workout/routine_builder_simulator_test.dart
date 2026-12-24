@@ -72,9 +72,9 @@ void main() {
         await settleStreams(tester);
 
         expect(find.byType(RoutineBalanceSimulatorCard), findsOneWidget);
-        expect(find.text('Balance simulator'), findsOneWidget);
+        expect(find.text('Muscle balance preview'), findsOneWidget);
         expect(find.text('0%'), findsOneWidget);
-        expect(find.text('28 zero-set blind spots'), findsOneWidget);
+        expect(find.text('28 missed muscles'), findsOneWidget);
 
         // Scroll to Auto-Fix Gaps button and tap it.
         final autoFixBtn = find.byKey(const Key('auto_fix_gaps_button'));
@@ -93,7 +93,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.text('Zero blind spots — all 28 sub-muscles covered.'),
+          find.text('All 28 muscles covered.'),
           findsOneWidget,
         );
         expect(find.text('0%'), findsNothing);
