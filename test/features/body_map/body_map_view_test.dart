@@ -275,7 +275,7 @@ void main() {
 
     expect(find.byType(MuscleInspectorSheet), findsOneWidget);
     expect(find.text('Not trained'), findsOneWidget);
-    expect(find.text('Biomechanics & form insight'), findsOneWidget);
+    expect(find.text('Form tip'), findsOneWidget);
     expect(
       find.text(
         'Pause at full scapular retraction to build upper-back thickness.',
@@ -383,7 +383,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('390x844 MuscleInspectorSheet renders Per-Muscle Mastery badge with zero overflow',
+  testWidgets('390x844 MuscleInspectorSheet renders plain-language stats and form tip with zero overflow',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
@@ -413,10 +413,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(MuscleInspectorSheet), findsOneWidget);
-    expect(find.text('Lvl 12'), findsOneWidget);
-    expect(find.text('Muscle mastery'), findsOneWidget);
-    expect(find.text('215 / 480 XP'), findsOneWidget);
-    expect(find.text('162.5 lifetime effective sets'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(MuscleInspectorSheet),
+        matching: find.text('Sets this week'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(MuscleInspectorSheet),
+        matching: find.text('Recovery'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Form tip'), findsOneWidget);
+    expect(find.text('Exercises'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
