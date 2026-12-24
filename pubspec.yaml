@@ -16,9 +16,8 @@ dependencies:
   sqlite3_flutter_libs: ^0.5.32
   path_provider: ^2.1.5
   path: ^1.9.1
-  webview_flutter: ^4.10.0
-  webview_flutter_android: ^4.3.2
-  webview_flutter_wkwebview: ^3.18.4
+  flutter_scene: ^0.25.1
+  vector_math: ^2.1.4
   fl_chart: ^0.70.2
   shared_preferences: ^2.5.2
   uuid: ^4.5.1
@@ -38,3 +37,14 @@ flutter:
   assets:
     - assets/body3d/
     - assets/branding/
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700

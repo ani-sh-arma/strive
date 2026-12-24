@@ -387,8 +387,10 @@ class _RangeSelectorRow extends StatelessWidget {
     return Row(
       children: [
         for (var i = 0; i < _options.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
+          if (i > 0) const SizedBox(width: 6),
           ChoiceChip(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             label: Text(_options[i].$2),
             selected: selectedDays == _options[i].$1,
             onSelected: (_) => onSelect(_options[i].$1),
@@ -409,9 +411,9 @@ class _RangeSelectorRow extends StatelessWidget {
         const Spacer(),
         const _LegendDot(
           color: AppColors.accentCyan,
-          label: 'EMA',
+          label: 'Trend',
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         _LegendDot(
           color: AppColors.textSecondary.withValues(alpha: 0.75),
           label: 'Raw',

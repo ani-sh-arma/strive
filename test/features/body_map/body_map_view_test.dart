@@ -274,7 +274,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(MuscleInspectorSheet), findsOneWidget);
-    expect(find.text('Zero Sets'), findsOneWidget);
+    expect(find.text('Not trained'), findsOneWidget);
     expect(find.text('Biomechanics & form insight'), findsOneWidget);
     expect(
       find.text(
