@@ -227,7 +227,7 @@ class TrainScreen extends ConsumerWidget {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.mutedCoral,
-              foregroundColor: AppColors.ink,
+              foregroundColor: AppColors.canvas,
             ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Delete'),
@@ -235,7 +235,7 @@ class TrainScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (ok == true) {
+    if (ok == true && context.mounted) {
       await ref.read(workoutRepositoryProvider).deleteRoutine(routine.id);
     }
   }

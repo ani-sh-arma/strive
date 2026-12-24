@@ -105,230 +105,255 @@ class _ExercisePickerSheetState extends ConsumerState<_ExercisePickerSheet> {
         ? (AnatomyIds.groupToSubMuscles[_selectedGroupId!] ?? const <String>[])
         : const <String>[];
 
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.85,
       minChildSize: 0.55,
       maxChildSize: 0.95,
       builder: (context, scrollController) {
-        return Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          widget.title,
-                          style: AppTypography.headlineLarge,
+        return Padding(
+          padding: EdgeInsets.only(bottom: bottomInset),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            widget.title,
+                            style: AppTypography.headlineLarge,
+                          ),
                         ),
-                      ),
-                      if (_selectedGroupId != null ||
-                          _selectedSubMuscleId != null ||
-                          _selectedEquipment != null)
-                        TextButton(
-                          onPressed: () {
-                            setState(() {
-                              _selectedGroupId = null;
-                              _selectedSubMuscleId = null;
-                              _selectedEquipment = null;
-                            });
-                          },
-                          child: const Text('Clear'),
+                        if (_selectedGroupId != null ||
+                            _selectedSubMuscleId != null ||
+                            _selectedEquipment != null)
+                          TextButton(
+                            onPressed: () {
+                              setState(() {
+                                _selectedGroupId = null;
+                                _selectedSubMuscleId = null;
+                                _selectedEquipment = null;
+                              });
+                            },
+                            child: const Text('Clear'),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _searchController,
+                      onChanged: (v) => setState(() => _query = v),
+                      decoration: InputDecoration(
+                        hintText: 'Search exercise, muscle head, or equipment…',
+                        prefixIcon: const Icon(
+                          Icons.search_rounded,
+                          size: 20,
+                          color: AppColors.textMuted,
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _searchController,
-                    onChanged: (v) => setState(() => _query = v),
-                    decoration: InputDecoration(
-                      hintText: 'Search exercise, muscle head, or equipment…',
-                      prefixIcon: const Icon(
-                        Icons.search_rounded,
-                        size: 20,
-                        color: AppColors.textMuted,
+                        suffixIcon: _query.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.close_rounded, size: 18),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() => _query = '');
+                                },
+                              )
+                            : null,
                       ),
-                      suffixIcon: _query.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.close_rounded, size: 18),
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() => _query = '');
-                              },
-                            )
-                          : null,
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 34,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: AnatomyIds.allGroups.length + 1,
-                      separatorBuilder: (_, _) => const SizedBox(width: 6),
-                      itemBuilder: (context, i) {
-                        if (i == 0) {
-                          final active = _selectedGroupId == null;
-                          return ChoiceChip(
-                            label: const Text('All'),
-                            selected: active,
-                            onSelected: (_) => setState(() {
-                              _selectedGroupId = null;
-                              _selectedSubMuscleId = null;
-                            }),
-                          );
-                        }
-                        final id = AnatomyIds.allGroups[i - 1];
-                        final active = _selectedGroupId == id;
-                        return ChoiceChip(
-                          label: Text(AnatomyIds.groupDisplayNames[id] ?? id),
-                          selected: active,
-                          onSelected: (_) => setState(() {
-                            _selectedGroupId = active ? null : id;
-                            _selectedSubMuscleId = null;
-                          }),
-                        );
-                      },
-                    ),
-                  ),
-                  if (subIds.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      height: 32,
-                      child: ListView.separated(
+                    const SizedBox(height: 10),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 42),
+                      child: SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
-                        itemCount: subIds.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 6),
-                        itemBuilder: (context, i) {
-                          final smId = subIds[i];
-                          final active = _selectedSubMuscleId == smId;
-                          return FilterChip(
-                            label: Text(
-                              AnatomyIds.subMuscleDisplayNames[smId] ?? smId,
-                              style: AppTypography.labelSmall.copyWith(
-                                color: active
-                                    ? AppColors.accentCyan
-                                    : AppColors.textSecondary,
-                              ),
+                        child: Row(
+                          children: [
+                            ChoiceChip(
+                              label: const Text('All'),
+                              showCheckmark: false,
+                              selected: _selectedGroupId == null,
+                              onSelected: (_) => setState(() {
+                                _selectedGroupId = null;
+                                _selectedSubMuscleId = null;
+                              }),
                             ),
-                            selected: active,
-                            selectedColor:
-                                AppColors.accentCyan.withValues(alpha: 0.14),
-                            onSelected: (_) => setState(() {
-                              _selectedSubMuscleId = active ? null : smId;
-                            }),
-                          );
-                        },
+                            for (final id in AnatomyIds.allGroups) ...[
+                              const SizedBox(width: 6),
+                              ChoiceChip(
+                                label: Text(
+                                  AnatomyIds.groupDisplayNames[id] ?? id,
+                                ),
+                                showCheckmark: false,
+                                selected: _selectedGroupId == id,
+                                onSelected: (_) => setState(() {
+                                  _selectedGroupId =
+                                      _selectedGroupId == id ? null : id;
+                                  _selectedSubMuscleId = null;
+                                }),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (subIds.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 42),
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (var i = 0; i < subIds.length; i++) ...[
+                                if (i > 0) const SizedBox(width: 6),
+                                FilterChip(
+                                  label: Text(
+                                    AnatomyIds.subMuscleDisplayNames[
+                                            subIds[i]] ??
+                                        subIds[i],
+                                    style: AppTypography.labelSmall.copyWith(
+                                      color: _selectedSubMuscleId == subIds[i]
+                                          ? AppColors.accentCyan
+                                          : AppColors.textSecondary,
+                                    ),
+                                  ),
+                                  showCheckmark: false,
+                                  selected: _selectedSubMuscleId == subIds[i],
+                                  selectedColor: AppColors.accentCyan
+                                      .withValues(alpha: 0.14),
+                                  onSelected: (_) => setState(() {
+                                    _selectedSubMuscleId =
+                                        _selectedSubMuscleId == subIds[i]
+                                            ? null
+                                            : subIds[i];
+                                  }),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 42),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (var i = 0;
+                                i < EquipmentType.values.length;
+                                i++) ...[
+                              if (i > 0) const SizedBox(width: 6),
+                              FilterChip(
+                                label: Text(
+                                  _equipmentLabel(EquipmentType.values[i]),
+                                  style: AppTypography.labelSmall.copyWith(
+                                    color: _selectedEquipment ==
+                                            EquipmentType.values[i]
+                                        ? AppColors.accentEmerald
+                                        : AppColors.textMuted,
+                                  ),
+                                ),
+                                showCheckmark: false,
+                                selected: _selectedEquipment ==
+                                    EquipmentType.values[i],
+                                onSelected: (_) => setState(() {
+                                  _selectedEquipment = _selectedEquipment ==
+                                          EquipmentType.values[i]
+                                      ? null
+                                      : EquipmentType.values[i];
+                                }),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ),
                   ],
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 32,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: EquipmentType.values.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 6),
-                      itemBuilder: (context, i) {
-                        final eq = EquipmentType.values[i];
-                        final active = _selectedEquipment == eq;
-                        return FilterChip(
-                          label: Text(
-                            _equipmentLabel(eq),
-                            style: AppTypography.labelSmall.copyWith(
-                              color: active
-                                  ? AppColors.accentEmerald
-                                  : AppColors.textMuted,
-                            ),
-                          ),
-                          selected: active,
-                          onSelected: (_) => setState(() {
-                            _selectedEquipment = active ? null : eq;
-                          }),
-                        );
-                      },
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: filtered.isEmpty
-                  ? Center(
-                      child: Text(
-                        'No exercises match your filters.',
-                        style: AppTypography.bodyMedium,
-                      ),
-                    )
-                  : ListView.separated(
-                      controller: scrollController,
-                      padding: const EdgeInsets.all(16),
-                      itemCount: filtered.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, index) {
-                        final ex = filtered[index];
-                        final primaryNames = ex.primaryWeights
-                            .map((w) =>
-                                AnatomyIds.subMuscleDisplayNames[w.subMuscleId] ??
-                                w.subMuscleId)
-                            .take(2)
-                            .join(', ');
-                        return Material(
-                          color: AppColors.surfaceElevated,
-                          borderRadius: BorderRadius.circular(14),
-                          child: InkWell(
+              const Divider(height: 1),
+              Expanded(
+                child: filtered.isEmpty
+                    ? Center(
+                        child: Text(
+                          'No exercises match your filters.',
+                          style: AppTypography.bodyMedium,
+                        ),
+                      )
+                    : ListView.separated(
+                        controller: scrollController,
+                        padding: const EdgeInsets.all(16),
+                        itemCount: filtered.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (context, index) {
+                          final ex = filtered[index];
+                          final primaryNames = ex.primaryWeights
+                              .map((w) =>
+                                  AnatomyIds
+                                      .subMuscleDisplayNames[w.subMuscleId] ??
+                                  w.subMuscleId)
+                              .take(2)
+                              .join(', ');
+                          return Material(
+                            color: AppColors.surfaceElevated,
                             borderRadius: BorderRadius.circular(14),
-                            onTap: () => Navigator.of(context).pop(ex),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 12,
-                              ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(14),
-                                border:
-                                    Border.all(color: AppColors.borderSubtle),
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          ex.name,
-                                          style: AppTypography.titleSmall,
-                                        ),
-                                        const SizedBox(height: 3),
-                                        Text(
-                                          '$primaryNames • ${_equipmentLabel(ex.equipment)}',
-                                          style: AppTypography.bodySmall,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ],
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: () => Navigator.of(context).pop(ex),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(14),
+                                  border:
+                                      Border.all(color: AppColors.borderSubtle),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            ex.name,
+                                            style: AppTypography.titleSmall,
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            '$primaryNames • ${_equipmentLabel(ex.equipment)}',
+                                            style: AppTypography.bodySmall,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                  const Icon(
-                                    Icons.add_circle_outline_rounded,
-                                    color: AppColors.accentEmerald,
-                                    size: 22,
-                                  ),
-                                ],
+                                    const Icon(
+                                      Icons.add_circle_outline_rounded,
+                                      color: AppColors.accentEmerald,
+                                      size: 22,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ],
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
         );
       },
     );

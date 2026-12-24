@@ -31,6 +31,7 @@ class _RoutineBuilderScreenState extends ConsumerState<RoutineBuilderScreen> {
   final _nameController = TextEditingController();
   final _descController = TextEditingController();
   List<RoutineExercise> _items = [];
+  DateTime? _existingCreatedAt;
   bool _includeSiblings = false;
   bool _loaded = false;
   bool _saving = false;
@@ -42,30 +43,36 @@ class _RoutineBuilderScreenState extends ConsumerState<RoutineBuilderScreen> {
     super.dispose();
   }
 
-  void _initIfNeeded(List<WorkoutRoutine> routines) {
+  void _initIfNeeded(AsyncValue<List<WorkoutRoutine>> routinesAsync) {
     if (_loaded) return;
+    if (widget.routineId == null) {
+      _loaded = true;
+      return;
+    }
+    if (!routinesAsync.hasValue) return;
     _loaded = true;
-    if (widget.routineId != null) {
-      for (final r in routines) {
-        if (r.id == widget.routineId) {
-          _nameController.text = r.name;
-          _descController.text = r.description;
-          _items = [...r.exercises]
-            ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
-          break;
-        }
+    final routines = routinesAsync.requireValue;
+    for (final r in routines) {
+      if (r.id == widget.routineId) {
+        _nameController.text = r.name;
+        _descController.text = r.description;
+        _items = [...r.exercises]
+          ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
+        _existingCreatedAt = r.createdAt;
+        break;
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final routines = ref.watch(routinesProvider).valueOrNull ?? const [];
+    final routinesAsync = ref.watch(routinesProvider);
+    final routines = routinesAsync.valueOrNull ?? const [];
     final exercises = ref.watch(exercisesProvider).valueOrNull ?? const [];
     final subMuscles = ref.watch(subMusclesProvider).valueOrNull ?? const [];
     final prefs = ref.watch(userPreferencesProvider).valueOrNull ??
         UserPreferences.defaults;
-    _initIfNeeded(routines);
+    _initIfNeeded(routinesAsync);
     final exerciseMap = {for (final e in exercises) e.id: e};
 
     final siblingRoutines = routines
@@ -345,7 +352,7 @@ class _RoutineBuilderScreenState extends ConsumerState<RoutineBuilderScreen> {
       name: name,
       description: _descController.text.trim(),
       exercises: _items,
-      createdAt: now,
+      createdAt: _existingCreatedAt ?? now,
       updatedAt: now,
     );
     await ref.read(workoutRepositoryProvider).saveRoutine(routine);

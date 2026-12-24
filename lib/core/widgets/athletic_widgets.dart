@@ -210,16 +210,24 @@ class MetricPill extends StatelessWidget {
             Icon(icon, size: 14, color: effectiveAccent),
             const SizedBox(width: 5),
           ],
-          Text(
-            value,
-            style: AppTypography.metricSmall(color: effectiveAccent),
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.metricSmall(color: effectiveAccent),
+            ),
           ),
           const SizedBox(width: 5),
-          Text(
-            label,
-            style: AppTypography.labelSmall.copyWith(
-              color: AppColors.inkSecondary,
-              letterSpacing: 0.0,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.labelSmall.copyWith(
+                color: AppColors.inkSecondary,
+                letterSpacing: 0.0,
+              ),
             ),
           ),
         ],
@@ -270,8 +278,8 @@ class SectionHeader extends StatelessWidget {
               onPressed: onAction,
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                minimumSize: const Size(44, 44),
+                tapTargetSize: MaterialTapTargetSize.padded,
               ),
               child: Text(actionLabel!),
             ),

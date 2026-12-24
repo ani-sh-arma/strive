@@ -225,6 +225,8 @@ abstract final class AppTheme {
         backgroundColor: AppColors.surfaceRaised,
         selectedColor: AppColors.surfaceControl,
         disabledColor: AppColors.surface,
+        checkmarkColor: AppColors.canvas,
+        showCheckmark: false,
         labelStyle: AppTypography.labelMedium.copyWith(
           color: AppColors.inkSecondary,
         ),
@@ -239,6 +241,52 @@ abstract final class AppTheme {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         elevation: 0,
         pressElevation: 0,
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return AppColors.surfaceControl;
+          }
+          if (states.contains(WidgetState.selected)) {
+            return AppColors.ink;
+          }
+          return AppColors.transparent;
+        }),
+        checkColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return AppColors.inkMuted;
+          }
+          return AppColors.canvas;
+        }),
+        side: WidgetStateBorderSide.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return const BorderSide(color: AppColors.borderSubtle, width: 1.5);
+          }
+          if (states.contains(WidgetState.selected)) {
+            return const BorderSide(color: AppColors.ink, width: 1.5);
+          }
+          return const BorderSide(color: AppColors.borderStrong, width: 1.5);
+        }),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(5),
+        ),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return AppColors.borderStrong;
+          }
+          if (states.contains(WidgetState.selected)) {
+            return AppColors.ink;
+          }
+          return AppColors.inkMuted;
+        }),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: AppColors.ink,
+        linearTrackColor: AppColors.surfaceControl,
+        circularTrackColor: AppColors.surfaceControl,
+        refreshBackgroundColor: AppColors.surfaceRaised,
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(

@@ -127,92 +127,105 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                SizedBox(
-                  height: 36,
-                  child: ListView.separated(
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 42),
+                  child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
-                    itemCount: AnatomyIds.allGroups.length + 1,
-                    separatorBuilder: (_, _) => const SizedBox(width: 6),
-                    itemBuilder: (context, i) {
-                      if (i == 0) {
-                        return ChoiceChip(
+                    child: Row(
+                      children: [
+                        ChoiceChip(
                           label: const Text('All'),
+                          showCheckmark: false,
                           selected: _groupId == null,
                           onSelected: (_) => setState(() {
                             _groupId = null;
                             _subMuscleId = null;
                           }),
-                        );
-                      }
-                      final id = AnatomyIds.allGroups[i - 1];
-                      final active = _groupId == id;
-                      return ChoiceChip(
-                        label: Text(AnatomyIds.groupDisplayNames[id] ?? id),
-                        selected: active,
-                        onSelected: (_) => setState(() {
-                          _groupId = active ? null : id;
-                          _subMuscleId = null;
-                        }),
-                      );
-                    },
+                        ),
+                        for (final id in AnatomyIds.allGroups) ...[
+                          const SizedBox(width: 6),
+                          ChoiceChip(
+                            label: Text(
+                              AnatomyIds.groupDisplayNames[id] ?? id,
+                            ),
+                            showCheckmark: false,
+                            selected: _groupId == id,
+                            onSelected: (_) => setState(() {
+                              _groupId = _groupId == id ? null : id;
+                              _subMuscleId = null;
+                            }),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
                 if (subIds.isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  SizedBox(
-                    height: 32,
-                    child: ListView.separated(
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 42),
+                    child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
-                      itemCount: subIds.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 6),
-                      itemBuilder: (context, i) {
-                        final id = subIds[i];
-                        final active = _subMuscleId == id;
-                        return FilterChip(
-                          label: Text(
-                            AnatomyIds.subMuscleDisplayNames[id] ?? id,
-                            style: AppTypography.labelSmall.copyWith(
-                              color: active
-                                  ? AppColors.ink
-                                  : AppColors.inkSecondary,
+                      child: Row(
+                        children: [
+                          for (var i = 0; i < subIds.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 6),
+                            FilterChip(
+                              label: Text(
+                                AnatomyIds.subMuscleDisplayNames[subIds[i]] ??
+                                    subIds[i],
+                                style: AppTypography.labelSmall.copyWith(
+                                  color: _subMuscleId == subIds[i]
+                                      ? AppColors.ink
+                                      : AppColors.inkSecondary,
+                                ),
+                              ),
+                              showCheckmark: false,
+                              selected: _subMuscleId == subIds[i],
+                              selectedColor: AppColors.surfaceControl,
+                              onSelected: (_) => setState(() {
+                                _subMuscleId =
+                                    _subMuscleId == subIds[i] ? null : subIds[i];
+                              }),
                             ),
-                          ),
-                          selected: active,
-                          selectedColor: AppColors.surfaceControl,
-                          onSelected: (_) => setState(() {
-                            _subMuscleId = active ? null : id;
-                          }),
-                        );
-                      },
+                          ],
+                        ],
+                      ),
                     ),
                   ),
                 ],
                 const SizedBox(height: 8),
-                SizedBox(
-                  height: 32,
-                  child: ListView.separated(
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 42),
+                  child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
-                    itemCount: EquipmentType.values.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 6),
-                    itemBuilder: (context, i) {
-                      final eq = EquipmentType.values[i];
-                      final active = _equipment == eq;
-                      return FilterChip(
-                        label: Text(
-                          _equipmentLabel(eq),
-                          style: AppTypography.labelSmall.copyWith(
-                            color: active
-                                ? AppColors.ink
-                                : AppColors.inkMuted,
+                    child: Row(
+                      children: [
+                        for (var i = 0;
+                            i < EquipmentType.values.length;
+                            i++) ...[
+                          if (i > 0) const SizedBox(width: 6),
+                          FilterChip(
+                            label: Text(
+                              _equipmentLabel(EquipmentType.values[i]),
+                              style: AppTypography.labelSmall.copyWith(
+                                color: _equipment == EquipmentType.values[i]
+                                    ? AppColors.ink
+                                    : AppColors.inkMuted,
+                              ),
+                            ),
+                            showCheckmark: false,
+                            selected: _equipment == EquipmentType.values[i],
+                            selectedColor: AppColors.surfaceControl,
+                            onSelected: (_) => setState(() {
+                              _equipment = _equipment == EquipmentType.values[i]
+                                  ? null
+                                  : EquipmentType.values[i];
+                            }),
                           ),
-                        ),
-                        selected: active,
-                        selectedColor: AppColors.surfaceControl,
-                        onSelected: (_) => setState(() {
-                          _equipment = active ? null : eq;
-                        }),
-                      );
-                    },
+                        ],
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -261,200 +274,15 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
   }
 
   Future<void> _showCustomExerciseDialog(BuildContext context) async {
-    final nameCtrl = TextEditingController();
-    final cuesCtrl = TextEditingController();
-    var primarySubId = AnatomyIds.rearDelt;
-    String? secondarySubId;
-    var equipment = EquipmentType.cable;
-    var pattern = MovementPattern.isolation;
-    var isUnilateral = false;
-
     final created = await showModalBottomSheet<Exercise>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: AppColors.surface,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) {
-          return Padding(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              4,
-              20,
-              MediaQuery.of(context).viewInsets.bottom + 24,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Create custom exercise',
-                    style: AppTypography.headlineLarge,
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: nameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Exercise name',
-                      hintText: 'e.g., Cable rear delt fly',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: primarySubId,
-                    decoration: const InputDecoration(
-                      labelText: 'Main muscle',
-                    ),
-                    dropdownColor: AppColors.surfaceRaised,
-                    items: AnatomyIds.allSubMuscles
-                        .map(
-                          (id) => DropdownMenuItem(
-                            value: id,
-                            child: Text(
-                              AnatomyIds.subMuscleDisplayNames[id] ?? id,
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setModalState(() => primarySubId = v);
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String?>(
-                    initialValue: secondarySubId,
-                    decoration: const InputDecoration(
-                      labelText: 'Secondary muscle (optional)',
-                    ),
-                    dropdownColor: AppColors.surfaceRaised,
-                    items: [
-                      const DropdownMenuItem<String?>(
-                        value: null,
-                        child: Text('None'),
-                      ),
-                      ...AnatomyIds.allSubMuscles
-                          .where((id) => id != primarySubId)
-                          .map(
-                            (id) => DropdownMenuItem<String?>(
-                              value: id,
-                              child: Text(
-                                AnatomyIds.subMuscleDisplayNames[id] ?? id,
-                              ),
-                            ),
-                          ),
-                    ],
-                    onChanged: (v) => setModalState(() => secondarySubId = v),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<EquipmentType>(
-                          initialValue: equipment,
-                          isExpanded: true,
-                          decoration:
-                              const InputDecoration(labelText: 'Equipment'),
-                          dropdownColor: AppColors.surfaceRaised,
-                          items: EquipmentType.values
-                              .map(
-                                (eq) => DropdownMenuItem(
-                                  value: eq,
-                                  child: Text(
-                                    _equipmentLabel(eq),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (v) {
-                            if (v != null) setModalState(() => equipment = v);
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: DropdownButtonFormField<MovementPattern>(
-                          initialValue: pattern,
-                          isExpanded: true,
-                          decoration:
-                              const InputDecoration(labelText: 'Movement'),
-                          dropdownColor: AppColors.surfaceRaised,
-                          items: MovementPattern.values
-                              .map(
-                                (p) => DropdownMenuItem(
-                                  value: p,
-                                  child: Text(
-                                    _patternLabel(p),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (v) {
-                            if (v != null) setModalState(() => pattern = v);
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('One arm or leg at a time'),
-                    value: isUnilateral,
-                    onChanged: (v) => setModalState(() => isUnilateral = v),
-                  ),
-                  TextField(
-                    controller: cuesCtrl,
-                    maxLines: 2,
-                    decoration: const InputDecoration(
-                      labelText: 'Form tips (optional)',
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  GradientAccentButton(
-                    label: 'Save exercise',
-                    onPressed: () {
-                      final name = nameCtrl.text.trim();
-                      if (name.isEmpty) return;
-                      final weights = <ExerciseMuscleWeight>[
-                        ExerciseMuscleWeight(
-                          subMuscleId: primarySubId,
-                          weightFactor: 1.0,
-                          role: MuscleRole.primary,
-                        ),
-                        if (secondarySubId != null)
-                          ExerciseMuscleWeight(
-                            subMuscleId: secondarySubId!,
-                            weightFactor: 0.5,
-                            role: MuscleRole.secondary,
-                          ),
-                      ];
-                      Navigator.of(context).pop(
-                        Exercise(
-                          id: 'custom_${_uuid.v4()}',
-                          name: name,
-                          movementPattern: pattern,
-                          equipment: equipment,
-                          muscleWeights: weights,
-                          instructions: cuesCtrl.text.trim(),
-                          isUnilateral: isUnilateral,
-                          isCustom: true,
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+      builder: (context) => const _CustomExerciseSheet(),
     );
 
-    if (created != null) {
+    if (created != null && mounted) {
       await ref.read(anatomyRepositoryProvider).upsertCustomExercise(created);
       if (mounted) {
         ScaffoldMessenger.of(this.context).showSnackBar(
@@ -490,4 +318,205 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
         MovementPattern.core => 'Core',
         MovementPattern.calfRaise => 'Calf raise',
       };
+}
+
+class _CustomExerciseSheet extends StatefulWidget {
+  const _CustomExerciseSheet();
+
+  @override
+  State<_CustomExerciseSheet> createState() => _CustomExerciseSheetState();
+}
+
+class _CustomExerciseSheetState extends State<_CustomExerciseSheet> {
+  final _nameCtrl = TextEditingController();
+  final _cuesCtrl = TextEditingController();
+  String _primarySubId = AnatomyIds.rearDelt;
+  String? _secondarySubId;
+  EquipmentType _equipment = EquipmentType.cable;
+  MovementPattern _pattern = MovementPattern.isolation;
+  bool _isUnilateral = false;
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _cuesCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 4, 20, bottomInset + 24),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Create custom exercise',
+                style: AppTypography.headlineLarge,
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Exercise name',
+                  hintText: 'e.g., Cable rear delt fly',
+                ),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: _primarySubId,
+                decoration: const InputDecoration(
+                  labelText: 'Main muscle',
+                ),
+                dropdownColor: AppColors.surfaceRaised,
+                items: AnatomyIds.allSubMuscles
+                    .map(
+                      (id) => DropdownMenuItem(
+                        value: id,
+                        child: Text(
+                          AnatomyIds.subMuscleDisplayNames[id] ?? id,
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setState(() => _primarySubId = v);
+                },
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String?>(
+                initialValue: _secondarySubId,
+                decoration: const InputDecoration(
+                  labelText: 'Secondary muscle (optional)',
+                ),
+                dropdownColor: AppColors.surfaceRaised,
+                items: [
+                  const DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text('None'),
+                  ),
+                  ...AnatomyIds.allSubMuscles
+                      .where((id) => id != _primarySubId)
+                      .map(
+                        (id) => DropdownMenuItem<String?>(
+                          value: id,
+                          child: Text(
+                            AnatomyIds.subMuscleDisplayNames[id] ?? id,
+                          ),
+                        ),
+                      ),
+                ],
+                onChanged: (v) => setState(() => _secondarySubId = v),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<EquipmentType>(
+                      initialValue: _equipment,
+                      isExpanded: true,
+                      decoration:
+                          const InputDecoration(labelText: 'Equipment'),
+                      dropdownColor: AppColors.surfaceRaised,
+                      items: EquipmentType.values
+                          .map(
+                            (eq) => DropdownMenuItem(
+                              value: eq,
+                              child: Text(
+                                _ExerciseLibraryScreenState._equipmentLabel(eq),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setState(() => _equipment = v);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: DropdownButtonFormField<MovementPattern>(
+                      initialValue: _pattern,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Movement'),
+                      dropdownColor: AppColors.surfaceRaised,
+                      items: MovementPattern.values
+                          .map(
+                            (p) => DropdownMenuItem(
+                              value: p,
+                              child: Text(
+                                _ExerciseLibraryScreenState._patternLabel(p),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setState(() => _pattern = v);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('One arm or leg at a time'),
+                value: _isUnilateral,
+                onChanged: (v) => setState(() => _isUnilateral = v),
+              ),
+              TextField(
+                controller: _cuesCtrl,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Form tips (optional)',
+                ),
+              ),
+              const SizedBox(height: 16),
+              GradientAccentButton(
+                label: 'Save exercise',
+                onPressed: () {
+                  final name = _nameCtrl.text.trim();
+                  if (name.isEmpty) return;
+                  final weights = <ExerciseMuscleWeight>[
+                    ExerciseMuscleWeight(
+                      subMuscleId: _primarySubId,
+                      weightFactor: 1.0,
+                      role: MuscleRole.primary,
+                    ),
+                    if (_secondarySubId != null)
+                      ExerciseMuscleWeight(
+                        subMuscleId: _secondarySubId!,
+                        weightFactor: 0.5,
+                        role: MuscleRole.secondary,
+                      ),
+                  ];
+                  Navigator.of(context).pop(
+                    Exercise(
+                      id: 'custom_${_uuid.v4()}',
+                      name: name,
+                      movementPattern: _pattern,
+                      equipment: _equipment,
+                      muscleWeights: weights,
+                      instructions: _cuesCtrl.text.trim(),
+                      isUnilateral: _isUnilateral,
+                      isCustom: true,
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

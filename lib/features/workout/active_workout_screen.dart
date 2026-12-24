@@ -341,31 +341,9 @@ class ActiveWorkoutScreen extends ConsumerWidget {
     String currentName,
     ActiveWorkoutController controller,
   ) async {
-    final textController = TextEditingController(text: currentName);
     final updated = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Rename workout'),
-        content: TextField(
-          controller: textController,
-          autofocus: true,
-          decoration: const InputDecoration(hintText: 'Workout name'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primaryCta,
-              foregroundColor: AppColors.textOnAccent,
-            ),
-            onPressed: () => Navigator.of(context).pop(textController.text),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+      builder: (context) => _RenameWorkoutDialog(initialName: currentName),
     );
     if (updated != null && updated.trim().isNotEmpty) {
       controller.renameSession(updated);
@@ -375,6 +353,8 @@ class ActiveWorkoutScreen extends ConsumerWidget {
   void _showRestTimerSheet(BuildContext context, WidgetRef ref) {
     showModalBottomSheet<void>(
       context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
       backgroundColor: AppColors.surface,
       builder: (context) => Consumer(
         builder: (context, ref, _) {
@@ -382,94 +362,100 @@ class ActiveWorkoutScreen extends ConsumerWidget {
           final controller = ref.read(activeWorkoutControllerProvider.notifier);
           final presets = [60, 90, 120, 180];
 
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Rest timer', style: AppTypography.headlineLarge),
-                const SizedBox(height: 6),
-                Text(
-                  'Starts automatically after each set and vibrates when time is up.',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.inkSecondary,
+          return SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Rest timer', style: AppTypography.headlineLarge),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Starts automatically after each set and vibrates when time is up.',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.inkSecondary,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 20),
-                Center(
-                  child: Text(
-                    state.restActive
-                        ? UnitConverter.formatDuration(
-                            Duration(seconds: state.restRemainingSeconds),
-                          )
-                        : UnitConverter.formatDuration(
-                            Duration(seconds: state.restDurationSeconds),
+                  const SizedBox(height: 20),
+                  Center(
+                    child: Text(
+                      state.restActive
+                          ? UnitConverter.formatDuration(
+                              Duration(seconds: state.restRemainingSeconds),
+                            )
+                          : UnitConverter.formatDuration(
+                              Duration(seconds: state.restDurationSeconds),
+                            ),
+                      style: AppTypography.metricLarge(
+                        color:
+                            state.restActive ? AppColors.sageMint : AppColors.ink,
+                      ).copyWith(fontSize: 44),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      OutlinedButton(
+                        onPressed: () => controller.adjustRestTimer(-15),
+                        child: const Text('-15s'),
+                      ),
+                      const SizedBox(width: 10),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.primaryCta,
+                          foregroundColor: AppColors.textOnAccent,
+                        ),
+                        onPressed: () {
+                          if (state.restActive) {
+                            controller.stopRestTimer();
+                          } else {
+                            controller.startRestTimer();
+                          }
+                        },
+                        icon: Icon(
+                          state.restActive
+                              ? Icons.stop_rounded
+                              : Icons.play_arrow_rounded,
+                        ),
+                        label: Text(state.restActive ? 'Stop' : 'Start'),
+                      ),
+                      const SizedBox(width: 10),
+                      OutlinedButton(
+                        onPressed: () => controller.adjustRestTimer(15),
+                        child: const Text('+15s'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Text('Presets', style: AppTypography.labelMedium),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: presets.map((sec) {
+                      final selected = state.restDurationSeconds == sec;
+                      return Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            right: sec == presets.last ? 0 : 8,
                           ),
-                    style: AppTypography.metricLarge(
-                      color: state.restActive ? AppColors.sageMint : AppColors.ink,
-                    ).copyWith(fontSize: 44),
+                          child: ChoiceChip(
+                            showCheckmark: false,
+                            checkmarkColor: AppColors.canvas,
+                            label: Center(child: Text('${sec}s')),
+                            selected: selected,
+                            onSelected: (_) {
+                              controller.setRestDuration(sec);
+                              controller.startRestTimer(sec);
+                            },
+                          ),
+                        ),
+                      );
+                    }).toList(),
                   ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    OutlinedButton(
-                      onPressed: () => controller.adjustRestTimer(-15),
-                      child: const Text('-15s'),
-                    ),
-                    const SizedBox(width: 10),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primaryCta,
-                        foregroundColor: AppColors.textOnAccent,
-                      ),
-                      onPressed: () {
-                        if (state.restActive) {
-                          controller.stopRestTimer();
-                        } else {
-                          controller.startRestTimer();
-                        }
-                      },
-                      icon: Icon(
-                        state.restActive
-                            ? Icons.stop_rounded
-                            : Icons.play_arrow_rounded,
-                      ),
-                      label: Text(state.restActive ? 'Stop' : 'Start'),
-                    ),
-                    const SizedBox(width: 10),
-                    OutlinedButton(
-                      onPressed: () => controller.adjustRestTimer(15),
-                      child: const Text('+15s'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                Text('Presets', style: AppTypography.labelMedium),
-                const SizedBox(height: 8),
-                Row(
-                  children: presets.map((sec) {
-                    final selected = state.restDurationSeconds == sec;
-                    return Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          right: sec == presets.last ? 0 : 8,
-                        ),
-                        child: ChoiceChip(
-                          label: Center(child: Text('${sec}s')),
-                          selected: selected,
-                          onSelected: (_) {
-                            controller.setRestDuration(sec);
-                            controller.startRestTimer(sec);
-                          },
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },
@@ -496,7 +482,7 @@ class ActiveWorkoutScreen extends ConsumerWidget {
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.mutedCoral,
-              foregroundColor: AppColors.ink,
+              foregroundColor: AppColors.canvas,
             ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Discard'),
@@ -538,45 +524,50 @@ class ActiveWorkoutScreen extends ConsumerWidget {
   }) async {
     final chosenId = await showModalBottomSheet<String>(
       context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Pair superset', style: AppTypography.headlineMedium),
-            const SizedBox(height: 4),
-            Text(
-              'Pair ${sourceExercise.name} with another exercise to alternate sets with shorter rest.',
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.inkSecondary,
+      builder: (context) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Pair superset', style: AppTypography.headlineMedium),
+              const SizedBox(height: 4),
+              Text(
+                'Pair ${sourceExercise.name} with another exercise to alternate sets with shorter rest.',
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.inkSecondary,
+                ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Flexible(
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: candidates.length,
-                itemBuilder: (context, idx) {
-                  final candidate = candidates[idx];
-                  final label = supersetLabels[candidate.id];
-                  return FlatActionRow(
-                    title: candidate.name,
-                    leadingIcon: Icons.link_rounded,
-                    leadingColor: AppColors.inkSecondary,
-                    trailingText: label,
-                    showChevron: false,
-                    showDivider: idx < candidates.length - 1,
-                    onTap: () => Navigator.of(context).pop(candidate.id),
-                  );
-                },
+              const SizedBox(height: 14),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: candidates.length,
+                  itemBuilder: (context, idx) {
+                    final candidate = candidates[idx];
+                    final label = supersetLabels[candidate.id];
+                    return FlatActionRow(
+                      title: candidate.name,
+                      leadingIcon: Icons.link_rounded,
+                      leadingColor: AppColors.inkSecondary,
+                      trailingText: label,
+                      showChevron: false,
+                      showDivider: idx < candidates.length - 1,
+                      onTap: () => Navigator.of(context).pop(candidate.id),
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1329,50 +1320,57 @@ class _SetRowState extends State<_SetRow> {
   Future<void> _pickRpe() async {
     final chosen = await showModalBottomSheet<double?>(
       context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
       backgroundColor: AppColors.surface,
       builder: (context) {
         final values = [6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0];
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Select RPE', style: AppTypography.headlineMedium),
-              const SizedBox(height: 4),
-              Text(
-                'How hard the set felt (10 means no reps left).',
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.inkSecondary,
+        return SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Select RPE', style: AppTypography.headlineMedium),
+                const SizedBox(height: 4),
+                Text(
+                  'How hard the set felt (10 means no reps left).',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.inkSecondary,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: values.map((r) {
-                  final active = widget.set.rpe == r;
-                  final label =
-                      r % 1 == 0 ? r.toInt().toString() : r.toStringAsFixed(1);
-                  return ChoiceChip(
-                    label: Text(
-                      'RPE $label',
-                      style: AppTypography.metricSmall(
-                        color: active ? AppColors.canvas : AppColors.ink,
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: values.map((r) {
+                    final active = widget.set.rpe == r;
+                    final label =
+                        r % 1 == 0 ? r.toInt().toString() : r.toStringAsFixed(1);
+                    return ChoiceChip(
+                      showCheckmark: false,
+                      checkmarkColor: AppColors.canvas,
+                      label: Text(
+                        'RPE $label',
+                        style: AppTypography.metricSmall(
+                          color: active ? AppColors.canvas : AppColors.ink,
+                        ),
                       ),
-                    ),
-                    selected: active,
-                    selectedColor: AppColors.primaryCta,
-                    onSelected: (_) => Navigator.of(context).pop(r),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 12),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(-1.0),
-                child: const Text('Clear RPE'),
-              ),
-            ],
+                      selected: active,
+                      selectedColor: AppColors.primaryCta,
+                      onSelected: (_) => Navigator.of(context).pop(r),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(-1.0),
+                  child: const Text('Clear RPE'),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -1739,6 +1737,57 @@ class _FinishSummaryDialog extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _RenameWorkoutDialog extends StatefulWidget {
+  const _RenameWorkoutDialog({required this.initialName});
+
+  final String initialName;
+
+  @override
+  State<_RenameWorkoutDialog> createState() => _RenameWorkoutDialogState();
+}
+
+class _RenameWorkoutDialogState extends State<_RenameWorkoutDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialName);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Rename workout'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: const InputDecoration(hintText: 'Workout name'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.primaryCta,
+            foregroundColor: AppColors.textOnAccent,
+          ),
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }
